@@ -1,0 +1,589 @@
+<title>AI 协作思维打分表</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;800&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a single reading column of score cards, with a sticky "instrument" summary rail on wide screens that drops above the cards on phones. */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --sunk:#e8eaee; --line:#d3d7de;
+  --fg:#1b1f27; --muted:#5b6372; --accent:#2f4fb8; --accent-soft:#e3e9fb;
+  --good:#1f7a4d; --good-soft:#dff2e8; --warn:#9a6200; --warn-soft:#fbefd6; --bad:#b23b2e; --bad-soft:#f9e1de;
+  --rel-keep:#3c6e8f; --rel-turn:#7a4fb0; --rel-ext:#2f7d6b; --rel-new:#b5541f;
+  --f-display:"Noto Serif SC","Songti SC",serif;
+  --f-body:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151b; --surface:#1a1e26; --sunk:#232834; --line:#323846;
+  --fg:#e6e9ef; --muted:#9aa3b3; --accent:#8ea6ff; --accent-soft:#232c4a;
+  --good:#6fd3a0; --good-soft:#163326; --warn:#f0bd5e; --warn-soft:#3a2c10; --bad:#ff8f80; --bad-soft:#3d1b17;
+  --rel-keep:#8cc0e0; --rel-turn:#c3a2ef; --rel-ext:#7fd6c1; --rel-new:#f3a06e;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151b; --surface:#1a1e26; --sunk:#232834; --line:#323846;
+  --fg:#e6e9ef; --muted:#9aa3b3; --accent:#8ea6ff; --accent-soft:#232c4a;
+  --good:#6fd3a0; --good-soft:#163326; --warn:#f0bd5e; --warn-soft:#3a2c10; --bad:#ff8f80; --bad-soft:#3d1b17;
+  --rel-keep:#8cc0e0; --rel-turn:#c3a2ef; --rel-ext:#7fd6c1; --rel-new:#f3a06e;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.65}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+h2{font-size:22px;font-weight:800}
+h3{font-size:17px;font-weight:600}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+header.top{display:grid;gap:10px;margin-bottom:28px;max-width:760px}
+header.top p{margin:0;color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.rail{order:-1;position:static!important}}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:grid;gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.group{display:grid;gap:14px;margin-bottom:36px}
+.group-head{display:grid;gap:4px;padding-bottom:8px;border-bottom:2px solid var(--fg)}
+.group-head p{margin:0;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px}
+.card.capped{border-color:var(--warn)}
+.card-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.code{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip b{color:var(--fg);font-weight:500}
+.rel{font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;border:1px solid currentColor}
+.rel-保留{color:var(--rel-keep)}.rel-转化{color:var(--rel-turn)}.rel-扩展{color:var(--rel-ext)}.rel-新增{color:var(--rel-new)}
+.meaning{margin:0;font-size:14px}
+.anchors{display:grid;gap:6px;font-size:13.5px}
+.anchor{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:6px 8px;border-radius:6px;color:var(--muted)}
+.anchor .n{font-family:var(--f-mono);font-weight:700}
+.anchor.on{background:var(--accent-soft);color:var(--fg)}
+.scale{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.scale button{font-family:var(--f-mono);font-weight:700;font-size:15px;width:42px;height:38px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.scale button:hover{border-color:var(--accent)}
+.scale button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.scale .hint{font-size:12.5px;color:var(--muted);margin-left:4px}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{width:100%;min-height:56px;resize:vertical;font:inherit;font-size:14px;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.capnote{font-size:12.5px;color:var(--warn);background:var(--warn-soft);padding:4px 8px;border-radius:4px;justify-self:start}
+/* rail */
+.big{display:flex;align-items:baseline;gap:6px}
+.big .v{font-family:var(--f-mono);font-size:40px;font-weight:700;line-height:1}
+.sub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.sub div{background:var(--sunk);border-radius:6px;padding:8px;display:grid;gap:2px}
+.sub .k{font-size:12px;color:var(--muted)}
+.sub .v{font-family:var(--f-mono);font-weight:700;font-size:17px}
+.spectrum{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.spectrum div{font-size:12px;text-align:center;padding:6px 2px;border-radius:4px;background:var(--sunk);color:var(--muted)}
+.spectrum .on.s-good{background:var(--good-soft);color:var(--good);font-weight:700}
+.spectrum .on.s-warn{background:var(--warn-soft);color:var(--warn);font-weight:700}
+.spectrum .on.s-bad{background:var(--bad-soft);color:var(--bad);font-weight:700}
+.diag{font-size:14px;margin:0}
+.lows{margin:0;padding-left:18px;font-size:14px}
+.progress{height:4px;background:var(--sunk);border-radius:2px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.btn{font:inherit;font-weight:700;font-size:14px;padding:9px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--surface);cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:4px 10px;font-size:12.5px;font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-size:12.5px;color:var(--muted)}
+/* history */
+.hist{display:grid;gap:6px;margin-top:10px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;border-radius:6px;background:var(--sunk);font-size:13px}
+.hrow .meta{display:grid;gap:2px;min-width:0}
+.hrow .acts{display:flex;gap:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.chart{width:100%;height:auto;display:block;margin-top:8px}
+/* relationship */
+section.rel-sec{margin-top:24px;display:grid;gap:18px}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700;background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.kind{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:6px;font-size:14px}
+.kind p{margin:0}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dimchip{background:var(--accent-soft);color:var(--accent);font-weight:500}
+table.dimtbl{min-width:0;font-size:13.5px}
+table.dimtbl th,table.dimtbl td{padding:6px 6px}
+table.dimtbl td:nth-child(n+2),table.dimtbl th:nth-child(n+2){text-align:right;white-space:nowrap}
+table.dimtbl tfoot td{border-top:2px solid var(--fg);border-bottom:0}
+.foot{margin-top:28px;font-size:13px;color:var(--muted);max-width:760px}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">THINK STRENGTH · 自评工具</div>
+    <h1>AI 协作思维打分表</h1>
+    <p>16 项，每项 1–5 分。依据 Addy Osmani 关于 agent 时代批判性思维的文章，并对照 CCTST、W-GCTA、HCTA、CCTDI 的维度。请回想<b>最近 2 周</b>真实的 AI 协作经历来打分。<b>每项写一条具体事例作为证据，没写证据的项最高按 2 分计。</b></p>
+  </header>
+
+  <div class="layout">
+    <main id="items"></main>
+
+    <aside class="rail" aria-label="得分汇总">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <h3>本次得分</h3>
+          <span class="status mono" id="done">0 / 16</span>
+        </div>
+        <div class="progress"><i id="bar"></i></div>
+        <div class="big" style="margin-top:14px"><span class="v" id="avg">–</span><span class="muted">平均分 · 总分 <span class="mono" id="total">–</span>/80</span></div>
+        <div class="sub">
+          <div><span class="k">A 能力</span><span class="v" id="gA">–</span></div>
+          <div><span class="k">B 倾向</span><span class="v" id="gB">–</span></div>
+          <div><span class="k">C AI 新增</span><span class="v" id="gC">–</span></div>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:10px">
+        <h3>五维蛛网图</h3>
+        <div id="radar"></div>
+        <div class="row status" id="radarLegend"></div>
+        <table class="dimtbl">
+          <thead><tr><th>维度</th><th>平均</th><th>得分</th></tr></thead>
+          <tbody id="dimRows"></tbody>
+          <tfoot><tr><td><b>总得分</b></td><td class="mono" id="dimAvg">–</td><td class="mono" id="dimTotal">–/80</td></tr></tfoot>
+        </table>
+        <p class="diag" id="dimNote"></p>
+      </div>
+
+      <div class="panel" style="display:grid;gap:10px">
+        <h3>光谱位置</h3>
+        <div class="spectrum" id="spec">
+          <div class="s-bad">认知投降<br><span class="mono">1.0–2.4</span></div>
+          <div class="s-warn">依从<br><span class="mono">2.5–3.9</span></div>
+          <div class="s-good">认知卸载<br><span class="mono">4.0–5.0</span></div>
+        </div>
+        <p class="diag" id="diag">16 项都打完分后，这里会显示交叉诊断：A 部分的能力分，对比 B、C 部分的行为分。</p>
+        <div id="lowWrap" hidden>
+          <div class="status">下个周期优先改进</div>
+          <ol class="lows" id="lows"></ol>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:10px">
+        <div class="row" style="justify-content:space-between">
+          <h3>历史记录</h3>
+          <span class="status" id="store">连接中…</span>
+        </div>
+        <div class="row">
+          <button class="btn" id="save" disabled>保存本次评估</button>
+          <button class="btn ghost small" id="clear">清空表单</button>
+        </div>
+        <span class="status" id="saveMsg">打完 16 项后可以保存。</span>
+        <div id="chartWrap" hidden></div>
+        <div class="hist" id="hist"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="rel-sec" aria-labelledby="relh">
+    <div class="group-head">
+      <h2 id="relh">与传统测评维度的关系</h2>
+      <p>标准化测评回答"我会不会想"，这张表回答"我在 AI 工作中有没有去想"。前者测一次作基线，和常模比较；后者定期自评，和过去的自己比较。</p>
+    </div>
+    <div class="kinds">
+      <div class="kind"><span class="rel rel-保留" style="justify-self:start">保留</span><p>底层能力不变，只是情境换成和 AI 协作。</p><p class="muted mono">A3 A6 B1 B2 B5</p></div>
+      <div class="kind"><span class="rel rel-转化" style="justify-self:start">转化</span><p>能力相同，对象从"别人的文本"换成"自己的意图"或"AI 的决定"。</p><p class="muted mono">A1 A2 A7 B3 B4</p></div>
+      <div class="kind"><span class="rel rel-扩展" style="justify-self:start">扩展</span><p>在原维度上增加动手验证、产出量管理等 AI 时代的要求。</p><p class="muted mono">A4 A5 B6</p></div>
+      <div class="kind"><span class="rel rel-新增" style="justify-self:start">新增</span><p>传统测验默认"思考由你亲自完成"，所以不测光谱滑动、技能衰退和责任归属。</p><p class="muted mono">C1 C2 C3</p></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>本表</th><th>CCTST</th><th>W-GCTA</th><th>HCTA</th><th>CCTDI</th><th>五维归属</th><th>关系</th><th>变化在哪</th></tr></thead>
+        <tbody id="map"></tbody>
+      </table>
+    </div>
+    <div class="split">
+      <div class="kind"><h3>本表没有覆盖的</h3><p>W-GCTA、CCTST 中纯形式逻辑的演绎题（三段论等）和一般推理速度。这类能力请直接用标准化测评衡量。</p></div>
+      <div class="kind"><h3>交叉诊断</h3><p><b>A 高，B+C 低</b>：典型的认知投降，能想但不想了。标准化测评测不出这种情况，因为考试情境会强迫你思考。<br><b>A 低，B+C 高</b>：习惯好但功底弱，适合配合标准化测评补推理训练。</p></div>
+    </div>
+  </section>
+
+  <p class="foot">本表由 Claude 依据上述文章与测评框架整理，未经信效度验证。分档线（2.5 / 3.5 / 4.0）为经验设定。适合追踪自己的变化，不要用来和他人比较，也不要用于正式评估。历史记录只保存在你本人的账户下，其他人看不到。</p>
+</div>
+
+<script>
+const GROUPS={
+  A:{title:'A. 思维能力：会不会想',sub:'对应能力测验 CCTST、W-GCTA、HCTA。原有维度保留，测量情境从"答卷"换成"与 AI 协作"。'},
+  B:{title:'B. 思维倾向：愿不愿意想',sub:'对应倾向量表 CCTDI。这是文章的重心：认知投降主要不是能力问题，而是倾向在被舒适的 AI 体验侵蚀。'},
+  C:{title:'C. AI 时代新增',sub:'传统测验默认"思考由你亲自完成"，所以没有测量这些维度。'}
+};
+const ITEMS=[
+ {id:'A1',g:'A',name:'澄清与界定',src:{CCTST:'解释',WG:'解释',HCTA:'言语推理'},rel:'转化',chg:'从"理解别人的问题"变为"说清自己的问题"',
+  mean:'问 AI 之前，能否把自己的问题说清楚（文章：意图债务）。',
+  s1:'丢一句模糊需求给 AI，靠它补全；改了两三轮还在微调措辞。',
+  s3:'重要任务会写需求，但常漏掉范围外事项或"完成"的定义。',
+  s5:'用自己的话写 brief，包括受众、范围外事项、完成标准；第二轮修正仍不对时，会重写整个提示词。'},
+ {id:'A2',g:'A',name:'假设识别',src:{CCTST:'分析',WG:'识别假设'},rel:'转化',chg:'对象从文本作者变成 AI 替你做的隐含决定',
+  mean:'看得见 AI 替你做的隐含决定：默认值、范围取舍、需求冲突时的重新解读。',
+  s1:'只看总结里的"一切顺利"，不知道 AI 做了哪些决定。',
+  s3:'偶尔注意到默认值，但不会系统地追问。',
+  s5:'长任务结束后，例行要求 AI 列出它的决定和假设，并逐条确认或推翻。'},
+ {id:'A3',g:'A',name:'论证评估',src:{CCTST:'评估',WG:'论证评估',HCTA:'论证分析'},rel:'保留',chg:'增加"不被漂亮格式说服"',
+  mean:'不把写得好、格式漂亮当成"对"，而是评估论证本身（文章：精致不再是有用的信号）。',
+  s1:'读起来通顺自信就接受。',
+  s3:'会质疑明显的漏洞，但对写得好的输出会放松。',
+  s5:'对有立场的判断，会让一个或多个模型论证反方，比较后形成自己的观点。'},
+ {id:'A4',g:'A',name:'推论与假设检验',src:{CCTST:'推论 / 归纳 / 演绎',WG:'推论 / 演绎 / 得出结论',HCTA:'假设检验'},rel:'扩展',chg:'从"判断推论是否成立"变成"设计测试去验证"',
+  mean:'问"什么情况下这是错的"，并且真的去测（文章：模型的自我信心不如一个真实的测试）。',
+  s1:'接受 AI 自称的"我很确定"。',
+  s3:'会想反例，但很少动手验证。',
+  s5:'对关键结论设计可执行的证伪测试，并把测试交给 agent 去跑。'},
+ {id:'A5',g:'A',name:'证据与不确定性',src:{CCTST:'数字推理',HCTA:'可能性与不确定性'},rel:'扩展',chg:'增加"绿灯没证明什么"',
+  mean:'测试通过证明了什么、没证明什么；抽查原始材料；复核关键数字。',
+  s1:'测试通过就算完成；AI 总结了 50 份访谈，直接采用。',
+  s3:'偶尔抽查，但说不出测试覆盖的边界。',
+  s5:'事先定义"验证通过"的标准；先看执行的命令和输出，再看总结；能说出这次检查漏掉了什么；结论依赖的数字一定亲自核对。'},
+ {id:'A6',g:'A',name:'说明与复述',src:{CCTST:'说明'},rel:'保留',chg:'对象换成自己交付的东西',
+  mean:'能解释自己交付的东西（文章：理解债务）。',
+  s1:'被问到某一行或某个结论时，借助 AI 也说不清。',
+  s3:'能讲清整体结构，细节需要重新查。',
+  s5:'随机抽几行都答得上来；合上文档能复述主论点；会让 AI 出题考自己，全对才合并。'},
+ {id:'A7',g:'A',name:'决策与委托分级',src:{HCTA:'决策与问题解决'},rel:'转化',chg:'新增"交给谁做"这一决策',
+  mean:'判断什么可以完全交出去，什么必须自己把关。',
+  s1:'所有事情同等对待：要么全交，要么全自己做。',
+  s3:'有直觉，但没有明确的标准。',
+  s5:'按"错了代价多大、后果由谁承担"分级：酒店随便选，资金、发布、用户影响自己判断。'},
+ {id:'B1',g:'B',name:'求真',src:{CCTDI:'求真'},rel:'保留',chg:'',
+  mean:'宁要不舒服的真相，不要快速、愉快、"大致正确"的答案。',
+  s1:'看到想要的结论就停。',
+  s3:'重要事情会多看一眼。',
+  s5:'结束时例行问"我漏了什么？"；对自己倾向的结论反而查得更严。'},
+ {id:'B2',g:'B',name:'开放',src:{CCTDI:'开放'},rel:'保留',chg:'增加多模型交叉',
+  mean:'主动寻找不同角度，包括与自己和 AI 都不一致的观点。',
+  s1:'只用一个模型、一种提问方式。',
+  s3:'偶尔换个问法。',
+  s5:'使用盲点排查，让模型找出你不知道的未知；不同模型交叉对照。'},
+ {id:'B3',g:'B',name:'分析与系统性',src:{CCTDI:'分析性 + 系统性'},rel:'转化',chg:'从个人习惯变为固化的流程',
+  mean:'把检查做成流程，而不是靠记得。',
+  s1:'检查全凭当时心情。',
+  s3:'有习惯，但没有固化。',
+  s5:'验证闭环、自我审查子代理、hook、测试都已固化成每次必跑的流程；把检查列为工作量里的正式条目。'},
+ {id:'B4',g:'B',name:'思维自信',src:{CCTDI:'批判性思维自信'},rel:'转化',chg:'从"不盲从权威"变为"不被 AI 锚定"',
+  mean:'相信自己的判断值得先形成，不被 AI 的答案锚定。',
+  s1:'先问 AI，再看自己同不同意（通常都同意）。',
+  s3:'有时先想，常常跳过。',
+  s5:'非简单任务前，先写下自己的假设，哪怕是坏假设，再拿来和 AI 的结果对比。'},
+ {id:'B5',g:'B',name:'好奇',src:{CCTDI:'好奇'},rel:'保留',chg:'',
+  mean:'遇到不懂的就去弄懂，而不是复制一句解释。',
+  s1:'AI 给的术语和解释直接用。',
+  s3:'重要的会去查。',
+  s5:'超出自己理解的，一定学到能说出它"放在哪里、为什么"。'},
+ {id:'B6',g:'B',name:'判断成熟',src:{CCTDI:'判断成熟'},rel:'扩展',chg:'增加产出量与审阅能力的平衡',
+  mean:'承认产出量和审阅能力之间的落差（文章：编排税）。',
+  s1:'不断开新会话，成品堆积，审阅变成盖章。',
+  s3:'感觉到堆积，但没有调整。',
+  s5:'产出超过审阅能力时，主动收紧检查或放慢节奏。'},
+ {id:'C1',g:'C',name:'自我校准',src:{CCTST:'（Delphi 理论中的自我调节，测验不单独计分）'},rel:'新增',chg:'理论里有，首次单独计分',
+  mean:'清楚自己在"卸载 → 依从 → 投降"光谱上的位置，并察觉滑动。',
+  s1:'察觉不到；从精读到略读再到只扫骨架，没有意识。',
+  s3:'事后能发现自己滑了。',
+  s5:'每次都知道自己是"让它帮我想"还是"让它替我想"，两种都可以，但是有意识地选择。'},
+ {id:'C2',g:'C',name:'技能保持',src:{},rel:'新增',chg:'传统测验只测某一时刻的能力，不测衰退',
+  mean:'监督悖论：监督 AI 所需的技能，正是过度使用 AI 会退化的技能。',
+  s1:'不知道自己哪些能力已经退化。',
+  s3:'知道，但没有行动。',
+  s5:'每周做一件不用 AI 的真事；每月列出不再做的事，并决定哪些可以放下。'},
+ {id:'C3',g:'C',name:'责任与署名标准',src:{},rel:'新增',chg:'传统测验不涉及结果归属',
+  mean:'可以卸载工作和大部分审核，但不能卸载责任。',
+  s1:'"这是 AI 写的"可以作为出错的理由。',
+  s3:'重要交付会把关。',
+  s5:'不敢署名的不交付；敢在维护者面前为它打赌；不合格的原因写进配置、hook 或测试。'}
+];
+const SRC_LABEL={CCTST:'CCTST',WG:'W-GCTA',HCTA:'HCTA',CCTDI:'CCTDI'};
+/* Osmani 文章的五个维度：16 项各归入一个 */
+const DIMS=[
+ {k:'D1',name:'意图清晰',stage:'问之前',items:['A1','A7']},
+ {k:'D2',name:'独立判断',stage:'问之中',items:['A3','B2','B4','C1']},
+ {k:'D3',name:'验证',stage:'拿到结果',items:['A4','A5','B1','B3']},
+ {k:'D4',name:'理解',stage:'审阅',items:['A2','A6','B5','B6']},
+ {k:'D5',name:'担当与标准',stage:'交付与长期',items:['C2','C3']}
+];
+const DIM_OF={}; for(const d of DIMS) for(const id of d.items) DIM_OF[id]=d;
+
+/* ---------- state ---------- */
+let scores={}, notes={};
+const DRAFT_KEY='ts-draft-v1', LOCAL_HIST='ts-history-v1';
+try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); if(d){scores=d.scores||{}; notes=d.notes||{};}}catch(e){}
+function saveDraft(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify({scores,notes}))}catch(e){}}
+
+const el=(t,cls,txt)=>{const n=document.createElement(t); if(cls)n.className=cls; if(txt!=null)n.textContent=txt; return n;};
+function eff(id){const s=scores[id]; if(!s) return null; const has=(notes[id]||'').trim().length>0; return has?s:Math.min(s,2);}
+
+/* ---------- render items ---------- */
+const main=document.getElementById('items');
+const cardRefs={};
+for(const g of ['A','B','C']){
+  const sec=el('section','group'); const head=el('div','group-head');
+  head.append(el('h2',null,GROUPS[g].title), el('p',null,GROUPS[g].sub)); sec.append(head);
+  for(const it of ITEMS.filter(i=>i.g===g)){
+    const c=el('article','card'); c.id='item-'+it.id;
+    const h=el('div','card-head');
+    h.append(el('span','code',it.id), el('h3',null,it.name), el('span','rel rel-'+it.rel,it.rel));
+    const chips=el('div','chips');
+    chips.append(el('span','chip dimchip','维度 · '+DIM_OF[it.id].name));
+    const srcKeys=Object.keys(it.src);
+    if(!srcKeys.length) chips.append(el('span','chip','传统测评无对应'));
+    for(const k of srcKeys){const ch=el('span','chip'); ch.append(SRC_LABEL[k]+' · '); ch.append(el('b',null,it.src[k])); chips.append(ch);}
+    const m=el('p','meaning',it.mean);
+    const an=el('div','anchors'); const aEls={};
+    for(const n of [1,3,5]){const a=el('div','anchor'); a.append(el('span','n',n+' 分'), el('span',null,it['s'+n])); an.append(a); aEls[n]=a;}
+    const sc=el('div','scale'); sc.setAttribute('role','group'); sc.setAttribute('aria-label',it.id+' 打分');
+    const btns={};
+    for(let n=1;n<=5;n++){const b=el('button',null,String(n)); b.type='button'; b.id='s-'+it.id+'-'+n; b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',()=>{scores[it.id]=scores[it.id]===n?undefined:n; if(!scores[it.id])delete scores[it.id]; saveDraft(); update();});
+      sc.append(b); btns[n]=b;}
+    const hint=el('span','hint'); sc.append(hint);
+    const ta=document.createElement('textarea'); ta.id='n-'+it.id; ta.placeholder='证据：最近一次的具体事例（必填，否则最高按 2 分计）'; ta.value=notes[it.id]||'';
+    ta.addEventListener('input',()=>{notes[it.id]=ta.value; saveDraft(); update();});
+    const cap=el('span','capnote','没写证据，按 2 分计'); cap.hidden=true;
+    c.append(h,chips,m,an,sc,ta,cap); sec.append(c);
+    cardRefs[it.id]={c,btns,aEls,hint,cap,ta};
+  }
+  main.append(sec);
+}
+
+/* mapping table */
+const map=document.getElementById('map');
+for(const it of ITEMS){
+  const tr=document.createElement('tr');
+  const first=el('td'); first.append(el('span','code',it.id+' '), document.createTextNode(it.name)); tr.append(first);
+  for(const k of ['CCTST','WG','HCTA','CCTDI']) tr.append(el('td',null,it.src[k]||''));
+  tr.append(el('td',null,DIM_OF[it.id].name));
+  const r=el('td'); r.append(el('span','rel rel-'+it.rel,it.rel)); tr.append(r);
+  tr.append(el('td','muted',it.chg||'—'));
+  map.append(tr);
+}
+
+/* ---------- compute ---------- */
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+const f1=v=>v==null?'–':v.toFixed(1);
+function spectrumOf(v){return v==null?null:v>=4?'good':v>=2.5?'warn':'bad'}
+function compute(sc,nt){
+  const e=id=>{const s=sc[id]; if(!s) return null; return (nt[id]||'').trim()?s:Math.min(s,2)};
+  const vals=ITEMS.map(i=>({id:i.id,g:i.g,v:e(i.id)}));
+  const got=vals.filter(x=>x.v!=null);
+  const g=k=>avg(got.filter(x=>x.g===k).map(x=>x.v));
+  const bc=avg(got.filter(x=>x.g!=='A').map(x=>x.v));
+  const dims=DIMS.map(d=>{const vs=d.items.map(e).filter(v=>v!=null);
+    return {k:d.k,name:d.name,n:vs.length,of:d.items.length,sum:vs.reduce((s,v)=>s+v,0),max:d.items.length*5,avg:avg(vs)}});
+  return {n:got.length,total:got.reduce((s,x)=>s+x.v,0),avg:avg(got.map(x=>x.v)),A:g('A'),B:g('B'),C:g('C'),BC:bc,vals,dims};
+}
+
+function update(){
+  for(const it of ITEMS){
+    const r=cardRefs[it.id]; const s=scores[it.id];
+    for(let n=1;n<=5;n++) r.btns[n].setAttribute('aria-pressed',String(s===n));
+    for(const n of [1,3,5]) r.aEls[n].classList.toggle('on', !!s && (s===n || Math.abs(s-n)===1 && s%2===0));
+    r.hint.textContent = s===2?'介于 1 和 3 之间':s===4?'介于 3 和 5 之间':'';
+    const capped=!!s && s>2 && !(notes[it.id]||'').trim();
+    r.cap.hidden=!capped; r.c.classList.toggle('capped',capped);
+  }
+  const R=compute(scores,notes);
+  document.getElementById('done').textContent=R.n+' / 16';
+  document.getElementById('bar').style.width=(R.n/16*100)+'%';
+  document.getElementById('avg').textContent=f1(R.avg);
+  document.getElementById('total').textContent=R.n?R.total:'–';
+  document.getElementById('gA').textContent=f1(R.A);
+  document.getElementById('gB').textContent=f1(R.B);
+  document.getElementById('gC').textContent=f1(R.C);
+  const sp=spectrumOf(R.avg);
+  for(const d of document.querySelectorAll('#spec div')) d.classList.toggle('on', !!sp && d.classList.contains('s-'+sp));
+  const diag=document.getElementById('diag'); const lowWrap=document.getElementById('lowWrap');
+  if(R.n===16){
+    const hiA=R.A>=3.5, hiBC=R.BC>=3.5;
+    diag.textContent = hiA&&hiBC ? '能力和行为都在线，属于理想状态。继续定期自评，留意有没有下滑。'
+      : hiA&&!hiBC ? '能力高，行为分低：典型的认知投降，能想但不想了。优先补流程和倾向，即 B3、B4、C1。'
+      : !hiA&&hiBC ? '行为习惯好，但推理功底偏弱。可以配合 HCTA 或 W-GCTA 等标准化测评，补推理训练。'
+      : '能力和行为都偏低。先用 AI 帮自己学，而不是替自己做。从最低的两项开始。';
+    const lows=[...R.vals].sort((a,b)=>a.v-b.v).slice(0,2);
+    const ol=document.getElementById('lows'); ol.textContent='';
+    for(const x of lows){const it=ITEMS.find(i=>i.id===x.id); ol.append(el('li',null,`${x.id} ${it.name}（${x.v} 分）`));}
+    lowWrap.hidden=false;
+  } else {
+    diag.textContent=`还差 ${16-R.n} 项。16 项都打完分后，这里会显示交叉诊断：A 部分的能力分，对比 B、C 部分的行为分。`;
+    lowWrap.hidden=true;
+  }
+  renderDims(R);
+  const save=document.getElementById('save');
+  save.disabled = R.n<16 || !store.ready;
+  document.getElementById('saveMsg').textContent = R.n<16 ? '打完 16 项后可以保存。' : store.ready ? '可以保存。保存后表单保留，方便下次对照修改。' : '历史记录暂不可用。';
+}
+
+/* ---------- storage ---------- */
+const store={ready:false, mode:null, col:null, items:[]};
+const storeEl=document.getElementById('store');
+function setLocalMode(reason){
+  store.mode='local'; store.ready=true;
+  try{store.items=JSON.parse(localStorage.getItem(LOCAL_HIST)||'[]')}catch(e){store.items=[]}
+  storeEl.textContent=reason; renderHist(); update();
+}
+async function initStore(){
+  const use=window.claude&&window.claude.use;
+  if(!use){setLocalMode('仅存在本浏览器'); return;}
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){}
+  if(!db||!user){setLocalMode('仅存在本浏览器'); return;}
+  let uid=null; try{uid=await user.id()}catch(e){}
+  if(!uid){setLocalMode('未登录，仅存在本浏览器'); return;}
+  store.mode='db'; store.col=db.collection('data/users/'+uid);
+  storeEl.textContent='读取中…';
+  const timer=setTimeout(()=>{storeEl.textContent='暂时连不上，稍后会自动重试'},10000);
+  store.col.orderBy('createdAt','asc').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache){clearTimeout(timer)}
+    store.items=snap.docs.map(d=>({id:d.id,...d.data()}));
+    store.ready=true; storeEl.textContent='已同步到你的账户（仅你可见）';
+    renderHist(); update();
+  },err=>{clearTimeout(timer); setLocalMode('账户存储不可用，仅存在本浏览器');});
+}
+
+async function saveRecord(){
+  const R=compute(scores,notes); if(R.n<16) return;
+  const rec={createdAt:new Date().toISOString(), scores:{...scores}, notes:{...notes},
+    total:R.total, avg:+R.avg.toFixed(2), A:+R.A.toFixed(2), B:+R.B.toFixed(2), C:+R.C.toFixed(2), BC:+R.BC.toFixed(2)};
+  const btn=document.getElementById('save'); btn.disabled=true;
+  const msg=document.getElementById('saveMsg');
+  try{
+    if(store.mode==='db'){await store.col.add(rec)}
+    else{rec.id='l'+Date.now(); store.items.push(rec); localStorage.setItem(LOCAL_HIST,JSON.stringify(store.items)); renderHist();}
+    msg.textContent='已保存。';
+  }catch(e){msg.textContent='保存失败：'+(e&&e.code==='quota_exceeded'?'记录数已满，请先删除几条旧记录。':'请检查网络后重试。');}
+  update(); msg.textContent=msg.textContent;
+}
+async function deleteRecord(id){
+  try{
+    if(store.mode==='db'){await store.col.doc(id).delete()}
+    else{store.items=store.items.filter(x=>x.id!==id); localStorage.setItem(LOCAL_HIST,JSON.stringify(store.items)); renderHist(); update();}
+  }catch(e){document.getElementById('saveMsg').textContent='删除失败，请稍后再试。'}
+}
+function loadRecord(r){
+  scores={...(r.scores||{})}; notes={...(r.notes||{})};
+  for(const it of ITEMS) cardRefs[it.id].ta.value=notes[it.id]||'';
+  saveDraft(); update();
+  document.getElementById('saveMsg').textContent='已载入 '+fmtDate(r.createdAt)+' 的记录。修改后可另存为新记录。';
+}
+const fmtDate=s=>{const d=new Date(s); return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const SPEC_NAME={good:'卸载',warn:'依从',bad:'投降'};
+const SPEC_COLOR={good:'var(--good)',warn:'var(--warn)',bad:'var(--bad)'};
+
+function renderHist(){
+  const box=document.getElementById('hist'); box.textContent='';
+  const items=store.items;
+  if(!items.length){box.append(el('p','status','还没有记录。打完 16 项并保存后，这里会列出每次的得分，两次以上会画出趋势。')); document.getElementById('chartWrap').hidden=true; return;}
+  for(const r of [...items].reverse()){
+    const row=el('div','hrow'); const meta=el('div','meta');
+    const sp=spectrumOf(r.avg);
+    const top=el('div'); const dot=el('span','dot'); dot.style.background=SPEC_COLOR[sp]; top.append(dot, document.createTextNode(fmtDate(r.createdAt)+' · '), el('b','mono',String(r.total)), document.createTextNode(' 分 · '+SPEC_NAME[sp]));
+    const rd=compute(r.scores||{},r.notes||{}).dims;
+    meta.append(top, el('span','status mono',`A ${f1(r.A)}  B ${f1(r.B)}  C ${f1(r.C)}`),
+      el('span','status',rd.map(d=>d.name.slice(0,2)+' '+f1(d.avg)).join(' · ')));
+    const acts=el('div','acts');
+    const lb=el('button','btn ghost small','载入'); lb.type='button'; lb.addEventListener('click',()=>loadRecord(r));
+    const db=el('button','btn ghost small','删除'); db.type='button';
+    db.addEventListener('click',()=>{
+      if(db.dataset.armed){deleteRecord(r.id)} else {db.dataset.armed='1'; db.textContent='确认删除'; setTimeout(()=>{if(db.isConnected){delete db.dataset.armed; db.textContent='删除'}},4000)}
+    });
+    acts.append(lb,db); row.append(meta,acts); box.append(row);
+  }
+  renderChart(items);
+}
+
+function renderChart(items){
+  const wrap=document.getElementById('chartWrap');
+  if(items.length<2){wrap.hidden=true; return;}
+  wrap.hidden=false; wrap.textContent='';
+  const W=300,H=150,L=26,Rr=8,T=10,B=22;
+  const x=i=>L+(items.length===1?0:i*(W-L-Rr)/(items.length-1));
+  const y=v=>T+(5-v)*(H-T-B)/4;
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('class','chart'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','能力分与行为分趋势');
+  const mk=(t,a)=>{const n=document.createElementNS(NS,t); for(const k in a)n.setAttribute(k,a[k]); svg.append(n); return n};
+  mk('rect',{x:L,y:y(5),width:W-L-Rr,height:y(4)-y(5),fill:'var(--good-soft)'});
+  mk('rect',{x:L,y:y(2.5),width:W-L-Rr,height:y(1)-y(2.5),fill:'var(--bad-soft)'});
+  for(const v of [1,2,3,4,5]){
+    mk('line',{x1:L,x2:W-Rr,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':.6});
+    const t=mk('text',{x:L-6,y:y(v)+3.5,'text-anchor':'end','font-size':9,fill:'var(--muted)','font-family':'JetBrains Mono, monospace'}); t.textContent=v;
+  }
+  const series=[['A','var(--accent)','A 能力'],['BC','var(--rel-new)','B+C 行为']];
+  for(const [k,c] of series){
+    const pts=items.map((r,i)=>`${x(i)},${y(r[k]??1)}`).join(' ');
+    mk('polyline',{points:pts,fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round'});
+    items.forEach((r,i)=>mk('circle',{cx:x(i),cy:y(r[k]??1),r:i===items.length-1?3.5:2.2,fill:c}));
+  }
+  const f=mk('text',{x:L,y:H-6,'font-size':9,fill:'var(--muted)'}); f.textContent=fmtDate(items[0].createdAt);
+  const l=mk('text',{x:W-Rr,y:H-6,'font-size':9,fill:'var(--muted)','text-anchor':'end'}); l.textContent=fmtDate(items[items.length-1].createdAt);
+  const legend=el('div','row status');
+  for(const [,c,name] of series){const s=el('span'); const d=el('span','dot'); d.style.background=c; s.append(d,document.createTextNode(name)); legend.append(s)}
+  wrap.append(svg,legend);
+}
+
+/* ---------- 五维蛛网图 ---------- */
+function renderRadar(box,cur,prev){
+  box.textContent='';
+  const W=360,H=270,cx=180,cy=132,R=86,NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('class','chart');
+  svg.setAttribute('role','img'); svg.setAttribute('aria-label','五维蛛网图：'+cur.map(d=>d.name+' '+f1(d.avg)).join('，'));
+  const mk=(t,a,p=svg)=>{const n=document.createElementNS(NS,t); for(const k in a)n.setAttribute(k,a[k]); p.append(n); return n};
+  const ang=i=>(-90+i*72)*Math.PI/180;
+  const pt=(i,v)=>[cx+Math.cos(ang(i))*R*v/5, cy+Math.sin(ang(i))*R*v/5];
+  const poly=vals=>vals.map((v,i)=>pt(i,v??0).map(n=>n.toFixed(1)).join(',')).join(' ');
+  // 光谱分区：投降区 <2.5、卸载区 ≥4
+  mk('polygon',{points:poly([5,5,5,5,5]),fill:'var(--good-soft)',stroke:'none'});
+  mk('polygon',{points:poly([4,4,4,4,4]),fill:'var(--surface)',stroke:'none'});
+  mk('polygon',{points:poly([2.5,2.5,2.5,2.5,2.5]),fill:'var(--bad-soft)',stroke:'none'});
+  for(const v of [1,2,3,4,5]) mk('polygon',{points:poly([v,v,v,v,v]),fill:'none',stroke:'var(--line)','stroke-width':v===5?1.2:.7});
+  for(let i=0;i<5;i++){const [x,y]=pt(i,5); mk('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:'var(--line)','stroke-width':.7});}
+  for(const v of [1,2,3,4,5]){const t=mk('text',{x:cx+4,y:cy-R*v/5+3,'font-size':8.5,fill:'var(--muted)','font-family':'JetBrains Mono, monospace'}); t.textContent=v;}
+  if(prev) mk('polygon',{points:poly(prev.map(d=>d.avg)),fill:'none',stroke:'var(--muted)','stroke-width':1.4,'stroke-dasharray':'4 3'});
+  if(cur.some(d=>d.avg!=null)){
+    mk('polygon',{points:poly(cur.map(d=>d.avg)),fill:'var(--accent)','fill-opacity':.22,stroke:'var(--accent)','stroke-width':2,'stroke-linejoin':'round'});
+    cur.forEach((d,i)=>{if(d.avg!=null){const [x,y]=pt(i,d.avg); mk('circle',{cx:x,cy:y,r:3.2,fill:'var(--accent)'});}});
+  }
+  cur.forEach((d,i)=>{
+    const [x,y]=pt(i,5); const c=Math.cos(ang(i)), s=Math.sin(ang(i));
+    const lx=x+c*14, ly=y+s*14+(s<-.9?-12:s>.3?10:0);
+    const anchor=Math.abs(c)<.2?'middle':c>0?'start':'end';
+    const t=mk('text',{x:lx,y:ly,'text-anchor':anchor,'font-size':12.5,fill:'var(--fg)','font-weight':700});
+    const a=mk('tspan',{x:lx},t); a.textContent=d.name;
+    const b=mk('tspan',{x:lx,dy:15,'font-size':11.5,fill:'var(--accent)','font-family':'JetBrains Mono, monospace'},t); b.textContent=d.avg==null?'–':f1(d.avg);
+  });
+  box.append(svg);
+}
+function renderDims(R){
+  const last=store.items.length?store.items[store.items.length-1]:null;
+  const prev=last?compute(last.scores||{},last.notes||{}).dims:null;
+  renderRadar(document.getElementById('radar'),R.dims,prev);
+  const leg=document.getElementById('radarLegend'); leg.textContent='';
+  const a=el('span'); const ad=el('span','dot'); ad.style.background='var(--accent)'; a.append(ad,document.createTextNode('本次')); leg.append(a);
+  if(last){const b=el('span'); const bd=el('span','dot'); bd.style.background='var(--muted)'; b.append(bd,document.createTextNode('上次保存 '+fmtDate(last.createdAt)+'（虚线）')); leg.append(b);}
+  const tb=document.getElementById('dimRows'); tb.textContent='';
+  DIMS.forEach((d,i)=>{const r=R.dims[i]; const tr=document.createElement('tr');
+    const nm=el('td'); nm.append(el('b',null,d.name)); nm.append(el('div','status',d.stage+' · '+d.items.join(' ')));
+    const sp=spectrumOf(r.avg); const av=el('td','mono',f1(r.avg)); if(sp&&r.n===r.of) av.style.color=SPEC_COLOR[sp];
+    tr.append(nm, av, el('td','mono',r.n?`${r.sum}/${r.max}`:`–/${r.max}`)); tb.append(tr);});
+  document.getElementById('dimTotal').textContent=R.n?`${R.total}/80`:'–/80';
+  document.getElementById('dimAvg').textContent=f1(R.avg);
+  const done=R.dims.filter(d=>d.n===d.of&&d.avg!=null);
+  const note=document.getElementById('dimNote');
+  if(R.n===16){const lo=[...done].sort((x,y)=>x.avg-y.avg)[0], hi=[...done].sort((x,y)=>y.avg-x.avg)[0];
+    note.textContent=lo.avg===hi.avg?'五个维度得分一致。':`最强：${hi.name}（${f1(hi.avg)}）。最弱：${lo.name}（${f1(lo.avg)}），下个周期优先补这一维。`;}
+  else note.textContent='维度平均分按已打分的项计算；全部打完后图形才完整。';
+}
+
+document.getElementById('save').addEventListener('click',saveRecord);
+const clr=document.getElementById('clear');
+clr.addEventListener('click',()=>{
+  if(!clr.dataset.armed){clr.dataset.armed='1'; clr.textContent='确认清空'; setTimeout(()=>{delete clr.dataset.armed; clr.textContent='清空表单'},4000); return;}
+  delete clr.dataset.armed; clr.textContent='清空表单';
+  scores={}; notes={}; for(const it of ITEMS) cardRefs[it.id].ta.value=''; saveDraft(); update();
+});
+
+renderHist(); update(); initStore();
+</script>
