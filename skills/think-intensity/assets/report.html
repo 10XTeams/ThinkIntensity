@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>思考强度评测报告</title>
+<style>
+/* Layout: lab-report column — score and states first, then dimensions, evidence cases, projects, reliability, limits. */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --sunk:#e8eaee; --line:#d3d7de;
+  --fg:#1b1f27; --muted:#5b6372; --accent:#2f4fb8; --accent-soft:#e3e9fb;
+  --good:#1f7a4d; --good-soft:#dff2e8; --warn:#9a6200; --warn-soft:#fbefd6; --bad:#b23b2e; --bad-soft:#f9e1de;
+  --f-display:"Noto Serif SC","Songti SC","STSong",serif;
+  --f-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12151b; --surface:#1a1e26; --sunk:#232834; --line:#323846;
+  --fg:#e6e9ef; --muted:#9aa3b3; --accent:#8ea6ff; --accent-soft:#232c4a;
+  --good:#6fd3a0; --good-soft:#163326; --warn:#f0bd5e; --warn-soft:#3a2c10; --bad:#ff8f80; --bad-soft:#3d1b17;
+  color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7}
+.wrap{max-width:1060px;margin:0 auto;padding:36px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:grid;gap:42px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4.4vw,38px)} h2{font-size:22px} h3{font-size:16.5px}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:700}
+section{display:grid;gap:16px}
+.sec-head{display:grid;gap:6px;padding-bottom:10px;border-bottom:2px solid var(--fg)}
+.sec-head p{color:var(--muted);max-width:74ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:var(--f-mono);font-size:56px;font-weight:700;line-height:1}
+.pos{display:grid;gap:6px;margin-top:16px}
+.pos-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;background:var(--sunk);font-size:14px}
+.pill{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.s-协作增强{background:var(--accent-soft);color:var(--accent)}
+.s-卸载{background:var(--good-soft);color:var(--good)}
+.s-依从,.s-过度把控{background:var(--warn-soft);color:var(--warn)}
+.s-投降{background:var(--bad-soft);color:var(--bad)}
+.verdict{margin-top:14px;padding:13px 16px;border-radius:8px;background:var(--accent-soft);font-size:14.5px}
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sw{display:inline-block;width:18px;border-top:2.5px solid;margin-right:6px;vertical-align:middle}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lo{color:var(--bad);font-weight:700} .hi{color:var(--good);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.track{height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+.track i.bad{background:var(--bad)}
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (max-width:680px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rung{border-radius:8px;padding:10px;background:var(--surface);border:1px solid var(--line);display:grid;gap:4px;align-content:start;font-size:13px}
+.rung.on{border-width:2px;border-color:var(--accent)}
+.case{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:8px;min-width:0}
+.pid{font-family:var(--f-mono);font-weight:700;color:var(--accent);font-size:12.5px}
+.stages{display:flex;gap:4px;flex-wrap:wrap}
+.st{font-family:var(--f-mono);font-size:12px;font-weight:700;padding:2px 7px;border-radius:4px}
+.st.U{background:var(--good-soft);color:var(--good)} .st.F{background:var(--accent-soft);color:var(--accent)}
+.st.N{background:var(--bad-soft);color:var(--bad)} .st.NA{background:var(--sunk);color:var(--muted)}
+.ev{font-size:13.5px;display:grid;gap:4px}
+blockquote{margin:2px 0 0;padding:5px 10px;border-left:3px solid var(--line);background:var(--sunk);border-radius:0 6px 6px 0;font-size:13.5px}
+.foot{font-size:13px;color:var(--muted);max-width:80ch}
+@page{size:A4;margin:14mm 12mm}
+@media print{html,body{background:#fff!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:12.5px}
+  .wrap{max-width:none;padding:0;gap:26px}.case,.panel,.rung,.tbl-wrap,.sec-head,tr{break-inside:avoid}.sec-head{break-after:avoid}.tbl-wrap{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">__SUMMARY__</script>
+<script>
+(function(){
+const S=JSON.parse(document.getElementById('data').textContent);
+const app=document.getElementById('app');
+const el=(t,c,txt)=>{const n=document.createElement(t);if(c)n.className=c;if(txt!=null)n.textContent=txt;return n};
+const f1=v=>v==null?'—':Number(v).toFixed(1);
+const DIMS=['意图清晰','独立判断','验证','理解','担当与标准'];
+const STATES=[['回避','该用 AI 时不用','对话记录无法观测，不判定'],['过度把控','小事不放手','低要求问题中 ≥25% 反复纠正执行细节'],
+  ['协作增强','借 AI 让自己想得更深','均分 ≥8，且 ≥25% 问题有协作行为'],['卸载','交出去，保留所有权','均分 ≥8'],
+  ['依从','AI 输出成了不检验的输入','均分 5–7.9'],['投降','AI 的答案悄悄成了你的','均分 <5']];
+function section(title,sub){const s=el('section');const h=el('div','sec-head');h.append(el('h2',null,title));if(sub)h.append(el('p',null,sub));s.append(h);app.append(s);return s}
+function table(heads,rows,numFrom=1){const w=el('div','tbl-wrap'),t=el('table'),th=el('thead'),tr=el('tr');
+  heads.forEach((h,i)=>tr.append(el('th',i>=numFrom?'num':null,h)));th.append(tr);t.append(th);const tb=el('tbody');
+  rows.forEach(r=>{const x=el('tr');r.forEach((c,i)=>{const td=el('td',i>=numFrom?'num':null);if(c instanceof Node)td.append(c);else td.textContent=c;
+    if(i>=numFrom&&typeof c==='string'&&/^\d/.test(c)&&parseFloat(c)<5&&c.indexOf('%')<0&&heads[i]!=='问题'&&heads[i]!=='高要求')td.classList.add('lo');x.append(td)});tb.append(x)});
+  t.append(tb);w.append(t);return w}
+const pill=s=>el('span','pill s-'+s,s);
+
+/* header */
+const head=el('header');head.style.cssText='display:grid;gap:10px';
+head.append(el('div','eyebrow','THINK STRENGTH · 评测细则 v'+S.rubric_version.join('/')+' · 评分模型 '+S.rater_model.join('/')));
+head.append(el('h1',null,'思考强度评测报告'));
+const sc=(S.scope||[])[0]||{};
+head.append(el('p','muted',`范围：${sc.since||'?'} 至 ${sc.until||'?'} 的 Claude Code 对话，${S.problems} 个问题（低要求 ${S.demand['低']||0}，中 ${S.demand['中']||0}，高 ${S.demand['高']||0}）。`+(S.comparable?'':' 注意：结果混合了不同细则版本或评分模型，不可直接与其他报告比较。')));
+app.append(head);
+
+/* hero */
+const hero=el('section');const hw=el('div','hero');
+const left=el('div','panel');left.append(el('div','eyebrow','思考强度 · 五维合计'));
+const sl=el('div');sl.style.cssText='display:flex;align-items:baseline;gap:10px;margin-top:8px';sl.append(el('span','big',f1(S.total)),el('span','muted mono','/ 50'));left.append(sl);
+const pos=el('div','pos');S.groups.forEach(g=>{const r=el('div','pos-row');r.append(el('span',null,`${g.group} · ${g.n}`),pill(g.state));pos.append(r)});
+pos.append(el('p','muted',`总体位置：${S.overall_state}（≥40 卸载，25–39.9 依从，<25 投降）。`));left.append(pos);
+const hiD=S.groups.find(g=>g.group==='高要求·决策型'),hiP=S.groups.find(g=>g.group==='高要求·产出型');
+let v='各任务分组的状态见上方列表。';
+if(hiD&&hiP&&hiD.state!==hiP.state)v=`你的状态随任务切换：做决定时处在“${hiD.state}”，让 Claude 大量产出时处在“${hiP.state}”。`;
+left.append(el('div','verdict',v));
+const right=el('div','panel');right.append(el('h3',null,'五维蛛网图'));const rad=el('div');right.append(rad);
+const lg=el('div','legend');right.append(lg);hw.append(left,right);hero.append(hw);app.append(hero);
+(function(){const NS='http://www.w3.org/2000/svg',W=440,H=330,cx=220,cy=172,R=116;const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('class','chart');svg.setAttribute('role','img');
+  const mk=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);svg.append(n);return n};
+  const ang=i=>(-90+i*72)*Math.PI/180,pt=(i,v)=>[cx+Math.cos(ang(i))*R*v/10,cy+Math.sin(ang(i))*R*v/10];
+  const poly=vs=>vs.map((v,i)=>pt(i,v==null?0:v).map(n=>n.toFixed(1)).join(',')).join(' ');
+  [[10,'var(--good-soft)'],[8,'var(--surface)'],[5,'var(--bad-soft)']].forEach(([v,c])=>mk('polygon',{points:poly([v,v,v,v,v]),fill:c}));
+  [2,4,6,8,10].forEach(v=>mk('polygon',{points:poly([v,v,v,v,v]),fill:'none',stroke:'var(--line)','stroke-width':.7}));
+  for(let i=0;i<5;i++){const [x,y]=pt(i,10);mk('line',{x1:cx,y1:cy,x2:x,y2:y,stroke:'var(--line)','stroke-width':.7})}
+  const series=[];if(hiD)series.push([hiD.dims,'var(--good)','','高要求·决策型']);if(hiP)series.push([hiP.dims,'var(--bad)','5 4','高要求·产出型']);
+  series.push([S.dims,'var(--accent)','','全部问题']);
+  series.forEach(([d,c,dash,name])=>{const vs=DIMS.map(k=>d[k].score);const a={points:poly(vs),fill:name==='全部问题'?'var(--accent)':'none','fill-opacity':.16,stroke:c,'stroke-width':2.2,'stroke-linejoin':'round'};if(dash)a['stroke-dasharray']=dash;mk('polygon',a);
+    const s=el('span');const w=el('span','sw');w.style.borderColor=c;if(dash)w.style.borderTopStyle='dashed';s.append(w,document.createTextNode(name));lg.append(s)});
+  DIMS.forEach((n,i)=>{const [x,y]=pt(i,10),c=Math.cos(ang(i)),s=Math.sin(ang(i));const lx=x+c*16,ly=y+s*16+(s<-.9?-14:s>.3?12:0);
+    const t=mk('text',{x:lx,y:ly,'text-anchor':Math.abs(c)<.2?'middle':c>0?'start':'end','font-size':13,fill:'var(--fg)','font-weight':700});
+    const a=document.createElementNS(NS,'tspan');a.setAttribute('x',lx);a.textContent=n;const b=document.createElementNS(NS,'tspan');b.setAttribute('x',lx);b.setAttribute('dy',16);b.setAttribute('fill','var(--accent)');b.textContent=f1(S.dims[n].score);t.append(a,b)});
+  svg.setAttribute('aria-label','五维：'+DIMS.map(n=>n+f1(S.dims[n].score)).join('，'));rad.append(svg)})();
+
+/* spectrum */
+const sp=section('状态光谱','六种状态，按任务分组定位。目标是恰当依赖：依赖程度与问题要求相匹配。');
+const lad=el('div','ladder');STATES.forEach(([n,d,c])=>{const r=el('div','rung');r.append(el('h3',null,n),el('span','muted',d),el('span',null,c));
+  const hits=S.groups.filter(g=>g.state===n);if(hits.length){r.classList.add('on');hits.forEach(g=>r.append(el('b',null,`${g.group}：均分 ${f1(g.mean)}`)))}lad.append(r)});sp.append(lad);
+sp.append(table(['任务分组','问题','独立判断','验证','理解','担当','均分','协作行为','状态'],
+  S.groups.map(g=>[g.group,String(g.n),f1(g.dims['独立判断'].score),f1(g.dims['验证'].score),f1(g.dims['理解'].score),f1(g.dims['担当与标准'].score),f1(g.mean),Math.round(g.collab*100)+'%',pill(g.state)])));
+if(S.confirm_use_rate>=.1)sp.append(el('p','lo',`警示：${Math.round(S.confirm_use_rate*100)}% 的问题出现“确认式使用”（无理由坚持原意、无视 Claude 的有据反驳）。`));
+
+/* dims + attitude */
+const dd=section('五维与态度','每个维度按问题要求加权（低 1、中 2、高 3）。独立判断与理解只在存在主干决定时评。');const g2=el('div','grid2');
+g2.append(table(['维度','得分','评估问题数'],DIMS.map(n=>[n,f1(S.dims[n].score),String(S.dims[n].n)])));
+const ap=el('div','panel');ap.append(el('h3',null,'态度（各批加权平均，括号为批次范围）'));const bars=el('div','bars');ap.append(bars);
+Object.values(S.attitude).forEach(t=>{const r=el('div','bar');const tr=el('div','track');const i=el('i');i.style.width=(t.score/5*100)+'%';if(t.score<2.6)i.className='bad';tr.append(i);
+  r.append(el('span',null,t.name),tr,el('span','mono',`${t.score.toFixed(1)} (${t.min}–${t.max})`));bars.append(r)});g2.append(ap);dd.append(g2);
+
+/* cases */
+const cs=section('证据案例','自动挑选：中、高要求问题中表现最好和最弱的各 3 个。');const cg=el('div','grid2');
+[['strong','做得好'],['weak','需要关注']].forEach(([k,lab])=>(S.cases[k]||[]).forEach(c=>{const b=el('article','case');
+  const top=el('div');top.append(el('span','pid',c.id+'  '),el('span','muted',`${c.project||''} · ${c.level} · ${c.task_type||''} · ${lab}`));b.append(top,el('h3',null,c.title||''));
+  const st=el('div','stages');Object.entries(c.stages).forEach(([s,v])=>st.append(el('span','st '+(v||'NA'),s+(v==='NA'||!v?'—':v))));b.append(st);
+  const ev=el('div','ev');c.evidence.slice(0,4).forEach(e=>{const d=el('div');d.append(el('span',null,`${e.stage} ${e.why}`));if(e.quote)d.append(el('blockquote',null,e.quote));ev.append(d)});b.append(ev);
+  if(c.note)b.append(el('p','muted',c.note));cg.append(b)}));cs.append(cg);
+
+/* projects */
+const ps=section('按项目','问题少的项目，单个维度可能只有一两个样本。');
+ps.append(table(['项目','问题','高要求','意图','独立判断','验证','理解','担当'],S.projects.filter(p=>p.n>=3).map(p=>[p.project,String(p.n),String(p.high),...DIMS.map(n=>f1(p.dims[n].score))])));
+
+/* agreement */
+const ag=S.agreement;const rs=section('可信度',ag?`随机抽取 ${ag.n} 个问题由另一位评分员独立重评。`:'本次未做复评。');
+if(ag){rs.append(table(['项目','完全一致','相差≤一档','均分 原评/复评'],[
+  ['问题要求',Math.round(ag.demand_exact*100)+'%',Math.round(ag.demand_within_one*100)+'%','—'],['任务性质',Math.round(ag.task_type_exact*100)+'%','—','—'],
+  ...Object.entries(ag.stages).map(([k,v])=>[k,Math.round(v.exact*100)+'%',Math.round(v.within_one*100)+'%',`${f1(v.mean_orig)} / ${f1(v.mean_rerate)}`])]));
+  rs.append(el('p','muted','完全一致率低于 80% 的维度，单题判定只作参考；均分相差在 1 分以内时，整体结论可信。'))}
+
+/* limits */
+const ls=section('局限');
+['只包含 Claude Code 的本机记录，不含网页版对话，也不含其他机器上的对话（可用 merge 合并多台机器的结果）。',
+ '在其他网页或工具中做的选择（如审批页面、访谈问卷）不在记录里，相关维度可能被低估。',
+ 'Claude 的回复只保留开头、末尾和关键段落，中间的说明可能缺失；截图看不到。',
+ '大项目按天切分到不同批次，跨越切分点的问题会被拆开评。',
+ '评分细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。'].forEach(t=>ls.append(el('p','foot','· '+t)));
+})();
+</script>
+</body>
+</html>

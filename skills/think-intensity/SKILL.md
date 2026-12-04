@@ -1,0 +1,84 @@
+---
+name: think-intensity
+description: Evaluate the user's "think intensity" — the critical thinking they invest when collaborating with Claude Code — from their local session transcripts. Scores five dimensions (意图清晰、独立判断、验证、理解、担当与标准) and five attitudes, places each task group on a reliance spectrum (过度把控/协作增强/卸载/依从/投降), and renders a local HTML/PDF report. Use when the user asks to evaluate, assess or re-test their critical thinking / 思考强度 / AI collaboration habits, or to merge results from several machines.
+---
+
+# Think Intensity evaluation
+
+Everything stays on this machine: transcripts are read locally, rated by subagents under the user's own account, and the report is a local file. Never publish or upload the report or the extracted data unless the user explicitly asks.
+
+Paths: `SK=${CLAUDE_PLUGIN_ROOT}/skills/think-intensity`. Run directory: `RUN=~/.think-intensity/runs/<YYYY-MM-DD-HHMM>` (create it). All scripts are plain Python 3 with no dependencies; run them with `python3 -I`.
+
+## Arguments
+Parse from the user's request (defaults in brackets). Which projects and conversations are rated is always confirmed by the user in Step 1b:
+- period: `--days N` [30], or `--since/--until`
+- scope: `--include REGEX` / `--exclude REGEX` on project names [all projects]
+- mode: `full` [default] | `sample` (quick re-test: `--max-turns-per-project 40`) | `merge` (combine existing runs)
+- `--pdf` to also export a PDF
+- `--no-rerate` to skip the reliability check
+
+## Step 1 — Extract
+```
+python3 -I $SK/scripts/extract.py --out $RUN/data --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
+```
+`--include/--exclude` only narrow what is extracted; the user still picks in Step 1b.
+
+## Step 1b — The user picks the conversations (always, before any rating)
+Never batch or rate before the user has chosen. Show the numbered list:
+```
+python3 -I $SK/scripts/select.py --data $RUN/data
+```
+Paste the table to the user (number, turns, chars, conversations, last date, project) with the period and total est_tokens, and ask in plain text which to include. They may answer with project numbers (`1,3,5-8`, `all`, or "all except 4,9"). If they want to look inside a project, list its conversations (session id, date, turns, first message):
+```
+python3 -I $SK/scripts/select.py --data $RUN/data --show 3,7
+```
+and let them keep or drop individual conversations. Do not choose for them and do not use AskUserQuestion for this (too many options). Then apply their choice:
+```
+python3 -I $SK/scripts/select.py --data $RUN/data --keep <nums|all> [--drop <nums>] [--keep-sessions id,…] [--drop-sessions id,…]
+```
+The numbers always refer to the full list; the original data stays in `$RUN/data/full/`, so a new choice can be applied again. Show the resulting table and est_tokens. Each full run of ~1.3M characters cost about 1.6M tokens in practice, plus ~0.2M for the re-rating. **Ask the user to confirm before rating** when est_tokens is above 300,000; offer `sample` mode or a smaller selection as cheaper alternatives. In `sample` mode, rerun Step 1 with `--max-turns-per-project` and repeat the selection.
+
+## Step 2 — Batch
+```
+python3 -I $SK/scripts/batch.py --data $RUN/data --out $RUN/batches --target-chars 180000
+```
+
+## Step 3 — Rate in parallel
+For every `bNN.json` in `$RUN/batches`, dispatch one `think-intensity:ti-rater` agent, all in a single message so they run in parallel (in the background when possible). Prompt for each:
+```
+mode: rate
+rubric: $SK/references/rubric.md
+calibration: $SK/references/calibration.md
+data: $RUN/batches/bNN.json
+out: $RUN/results/bNN.result.json
+prefix: bNN
+verify: $SK/scripts/verify.py
+```
+Create `$RUN/results` first. When an agent finishes, run `verify.py` on its result yourself; if it fails, send the errors back to that agent (SendMessage) instead of starting a new one. Report progress to the user in one line as batches finish.
+
+## Step 4 — Re-rate a sample (reliability)
+Unless `--no-rerate`:
+```
+python3 -I $SK/scripts/sample.py --batches $RUN/batches --results $RUN/results --out $RUN/sample.json --per-batch 5
+```
+Dispatch one more `think-intensity:ti-rater` with `mode: rerate`, `data: $RUN/sample.json`, `out: $RUN/rerate.result.json`, `prefix: rr`. It must not read `$RUN/results`.
+
+## Step 5 — Aggregate and render
+```
+python3 -I $SK/scripts/aggregate.py --results $RUN/results --manifest $RUN/data/manifest.json [--rerate $RUN/rerate.result.json] --out $RUN/summary.json
+python3 -I $SK/scripts/render.py --summary $RUN/summary.json --out $RUN/report.html [--pdf $RUN/report.pdf]
+```
+Open the HTML for the user (`open` on macOS, `xdg-open` on Linux, `start` on Windows).
+
+## Merge mode (several machines)
+Copy each machine's `~/.think-intensity/runs/<run>/` folder (only `results/`, `data/manifest.json` and optionally `rerate.result.json` are needed) into one place, then:
+```
+python3 -I $SK/scripts/aggregate.py --results <runA>/results --results <runB>/results --manifest <runA>/data/manifest.json --manifest <runB>/data/manifest.json --out merged/summary.json
+python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/report.html
+```
+If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
+
+## Step 6 — Report back
+Tell the user, briefly: total /50 and overall state; the state of each task group (低要求 / 中要求 / 高要求·决策型 / 高要求·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in Claude Code transcripts on this machine only.
+
+When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.

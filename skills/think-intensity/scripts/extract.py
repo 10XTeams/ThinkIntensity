@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Extract user-authored turns from local Claude Code transcripts.
+
+Reads <projects-dir>/<encoded-project>/*.jsonl (default ~/.claude/projects), keeps
+what the user typed plus the context a rater needs, and writes one JSON file per
+project plus manifest.json into --out.
+
+Usage:
+  extract.py --out DIR [--days 30 | --since YYYY-MM-DD [--until YYYY-MM-DD]]
+             [--include REGEX] [--exclude REGEX] [--projects-dir PATH]
+             [--max-turns-per-project N]
+"""
+import argparse
+import difflib
+import glob
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+NOISE = ('<local-command', '<system-reminder', '<task-notification', 'Caveat:',
+         '<bash-', '<user-prompt-submit-hook')
+DROP_SLASH = {'clear', 'compact', 'model', 'exit', 'resume', 'config', 'status', 'cost', 'mcp',
+              'context', 'help', 'fast', 'effort', 'rename', 'reload-plugins', 'reload-skills',
+              'permissions', 'plugin', 'doctor', 'statusline', 'login', 'logout', 'theme'}
+COMPACT = re.compile(r'^(This session is being continued|Summary:|<summary>|Analysis:)', re.I)
+FLAG = re.compile(r'需要你|你决定|你定|要不要|是否要|注意|风险|不可逆|无法恢复|没有提交|未提交|没有推送|替代|'
+                  r'改成了|删掉|删除了|去掉了|没做|未做|限制|代价|取舍|⚠|decide|risk|warning|note:|'
+                  r'irreversible|instead|replaced|removed|skipped|trade-?off', re.I)
+GIT = re.compile(r'git (commit|push|merge|reset|rebase|branch -D|filter|tag)|gh (repo|release|pr)|rm -rf')
+SELF_MARK = re.compile(r'think-intensity:think-intensity|"skill":\s*"think-intensity')
+
+
+def encode(path: str) -> str:
+    """Claude Code encodes a project's cwd by replacing every non-alphanumeric char with '-'."""
+    return re.sub(r'[^A-Za-z0-9]', '-', path)
+
+
+def readable_name(dirname: str, home_prefix: str) -> str:
+    name = dirname
+    if name.startswith(home_prefix):
+        name = name[len(home_prefix):]
+    return name.strip('-') or dirname
+
+
+def is_scratch(dirname: str) -> bool:
+    return bool(re.match(r'^-(private-)?(var|tmp)-', dirname)) or 'scratchpad' in dirname or dirname.startswith('-private-')
+
+
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    return ' '.join(b.get('text', '') for b in content or [] if isinstance(b, dict) and b.get('type') == 'text')
+
+
+def parse_ts(s):
+    try:
+        return datetime.fromisoformat(s.replace('Z', '+00:00'))
+    except Exception:
+        return None
+
+
+def extract_session(path, since, until):
+    turns, cur, askids = [], None, set()
+    with open(path, errors='ignore') as fh:
+        lines = fh.readlines()
+    if any(SELF_MARK.search(l) for l in lines):
+        return None                                   # an earlier evaluation run: never rate it
+    sid = Path(path).stem[:8]
+    for line in lines:
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        if d.get('isSidechain') or not d.get('timestamp'):
+            continue
+        ts = parse_ts(d['timestamp'])
+        if not ts or ts < since or ts >= until:
+            continue
+        if d.get('type') == 'user':
+            c = d.get('message', {}).get('content')
+            if isinstance(c, list) and any(isinstance(b, dict) and b.get('type') == 'tool_result' for b in c):
+                for b in c:
+                    if isinstance(b, dict) and b.get('type') == 'tool_result' and b.get('tool_use_id') in askids and cur:
+                        rc = b.get('content')
+                        rc = rc if isinstance(rc, str) else text_of(rc)
+                        cur.setdefault('answers', []).append(rc.strip()[:3000])
+                continue
+            if d.get('isMeta') or d.get('isCompactSummary'):
+                continue
+            c = text_of(c).strip()
+            if not c or c.startswith(NOISE) or COMPACT.match(c):
+                continue
+            if c.startswith('[Request interrupted'):
+                if cur:
+                    cur['interrupted'] = True
+                continue
+            m = re.search(r'<command-name>/?([^<]+)</command-name>', c)
+            if m:
+                name = m.group(1).strip()
+                if name in DROP_SLASH:
+                    continue
+                a = re.search(r'<command-args>(.*?)</command-args>', c, re.S)
+                c = f"/{name} {a.group(1).strip() if a else ''}".strip()
+            c = re.sub(r'<system-reminder>.*?</system-reminder>', '', c, flags=re.S).strip()
+            if not c:
+                continue
+            cur = {'session': sid, 'ts': d['timestamp'][:16], 'user': c[:3000], '_texts': []}
+            turns.append(cur)
+        elif d.get('type') == 'assistant' and cur:
+            for b in d.get('message', {}).get('content') or []:
+                if not isinstance(b, dict):
+                    continue
+                if b.get('type') == 'text' and b.get('text', '').strip():
+                    cur['_texts'].append(b['text'].strip())
+                elif b.get('type') == 'tool_use':
+                    n, i = b.get('name'), b.get('input') or {}
+                    if n == 'Skill':
+                        cur.setdefault('skills', []).append(i.get('skill'))
+                    elif n == 'AskUserQuestion':
+                        askids.add(b.get('id'))
+                        qs = [{'q': q.get('question'), 'options': [o.get('label') for o in q.get('options', [])]}
+                              for q in i.get('questions', [])]
+                        cur.setdefault('asked', []).append(json.dumps(qs, ensure_ascii=False)[:1500])
+                    elif n == 'Bash' and GIT.search(i.get('command', '')):
+                        cur.setdefault('actions', []).append('bash: ' + i['command'][:140])
+                    elif n in ('Agent', 'Task'):
+                        cur.setdefault('actions', []).append('subagent: ' + str(i.get('description', ''))[:60])
+    return turns
+
+
+def finish(turns):
+    for t in turns:
+        tx = t.pop('_texts')
+        if tx:
+            t['claude_head'] = tx[0][:200]
+            t['claude'] = tx[-1][-600:]
+            seen = []
+            for x in tx:
+                for p in re.split(r'\n\s*\n', x):
+                    p = p.strip()[:250]
+                    if FLAG.search(p) and p not in seen:
+                        seen.append(p)
+            if seen:
+                t['claude_flags'] = seen[:3]
+        if 'actions' in t:
+            t['actions'] = t['actions'][:8]
+    for a, b in zip(turns, turns[1:]):
+        if a['session'] != b['session'] or b['user'].startswith('/loop'):
+            continue                                  # each /loop run is a separate verification round
+        if difflib.SequenceMatcher(None, a['user'][:200], b['user'][:200]).ratio() > 0.6:
+            b['revises_prev'] = ('重复' if a['user'].strip() == b['user'].strip()
+                                 else '补充' if len(b['user']) - len(a['user']) > 12 else '纠正')
+    return turns
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--days', type=int, default=30)
+    ap.add_argument('--since')
+    ap.add_argument('--until')
+    ap.add_argument('--include', help='regex on the readable project name')
+    ap.add_argument('--exclude', help='regex on the readable project name')
+    ap.add_argument('--projects-dir', default=str(Path.home() / '.claude' / 'projects'))
+    ap.add_argument('--max-turns-per-project', type=int, default=0, help='keep the most recent N turns (0 = all)')
+    a = ap.parse_args()
+
+    now = datetime.now(timezone.utc)
+    until = datetime.fromisoformat(a.until).replace(tzinfo=timezone.utc) + timedelta(days=1) if a.until else now
+    since = datetime.fromisoformat(a.since).replace(tzinfo=timezone.utc) if a.since else until - timedelta(days=a.days)
+    home_prefix = encode(str(Path.home())) + '-'
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    root = Path(a.projects_dir)
+    if not root.is_dir():
+        sys.exit(f'No transcripts found at {root}')
+
+    manifest = {'since': since.date().isoformat(), 'until': (until - timedelta(seconds=1)).date().isoformat(),
+                'projects': {}, 'created': now.isoformat(timespec='seconds')}
+    for pdir in sorted(p for p in root.iterdir() if p.is_dir()):
+        if is_scratch(pdir.name):
+            continue
+        name = readable_name(pdir.name, home_prefix)
+        if a.include and not re.search(a.include, name):
+            continue
+        if a.exclude and re.search(a.exclude, name):
+            continue
+        turns = []
+        for f in glob.glob(str(pdir / '*.jsonl')):
+            if os.path.getmtime(f) < since.timestamp():
+                continue
+            got = extract_session(f, since, until)
+            if got:
+                turns.extend(got)
+        if not turns:
+            continue
+        turns.sort(key=lambda t: t['ts'])
+        if a.max_turns_per_project:
+            turns = turns[-a.max_turns_per_project:]
+        finish(turns)
+        for i, t in enumerate(turns, 1):
+            t['tid'] = f'{name}#{i:04d}'               # globally unique: full project name + sequence
+        fname = re.sub(r'[^A-Za-z0-9_.-]', '_', name) + '.json'
+        (out / fname).write_text(json.dumps({'project': name, 'turns': turns}, ensure_ascii=False, separators=(',', ':')))
+        sessions = {}
+        for t in turns:
+            s = sessions.setdefault(t['session'], {'first': t['ts'], 'last': t['ts'], 'turns': 0, 'chars': 0,
+                                                   'title': re.sub(r'\s+', ' ', t['user'])[:60]})
+            s['last'] = t['ts']; s['turns'] += 1; s['chars'] += len(json.dumps(t, ensure_ascii=False))
+        manifest['projects'][name] = {'file': fname, 'turns': len(turns),
+                                      'chars': sum(s['chars'] for s in sessions.values()),
+                                      'sessions': sessions}
+    tot_t = sum(p['turns'] for p in manifest['projects'].values())
+    tot_c = sum(p['chars'] for p in manifest['projects'].values())
+    manifest['total_turns'], manifest['total_chars'] = tot_t, tot_c
+    manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
+    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+    print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens')}, ensure_ascii=False))
+    for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
+        print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
+
+
+if __name__ == '__main__':
+    main()

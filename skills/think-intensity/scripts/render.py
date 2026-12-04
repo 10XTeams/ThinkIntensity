@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Render summary.json into a self-contained HTML report, optionally a PDF.
+
+Usage: render.py --summary summary.json --out report.html [--pdf report.pdf]
+The PDF uses a local Chrome/Chromium/Edge in headless mode; if none is found the
+HTML is still written and the script says so.
+"""
+import argparse
+import json
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TEMPLATE = HERE.parent / 'assets' / 'report.html'
+
+
+def find_browser():
+    cands = []
+    sysname = platform.system()
+    if sysname == 'Darwin':
+        cands += ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+                  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+                  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge']
+    elif sysname == 'Windows':
+        for base in (r'C:\Program Files', r'C:\Program Files (x86)'):
+            cands += [base + r'\Google\Chrome\Application\chrome.exe', base + r'\Microsoft\Edge\Application\msedge.exe']
+    for name in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'):
+        p = shutil.which(name)
+        if p:
+            cands.append(p)
+    return next((c for c in cands if Path(c).exists()), None)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--summary', required=True)
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--pdf')
+    a = ap.parse_args()
+    data = json.loads(Path(a.summary).read_text())
+    payload = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')
+    html = TEMPLATE.read_text().replace('__SUMMARY__', payload)
+    out = Path(a.out).resolve()
+    out.write_text(html)
+    print(f'HTML: {out}')
+    if a.pdf:
+        br = find_browser()
+        if not br:
+            print('PDF skipped: no Chrome/Chromium/Edge found. Open the HTML and print to PDF instead.')
+            return
+        pdf = Path(a.pdf).resolve()
+        subprocess.run([br, '--headless=new', '--disable-gpu', '--no-pdf-header-footer', '--virtual-time-budget=10000',
+                        f'--print-to-pdf={pdf}', out.as_uri()], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f'PDF: {pdf}' if pdf.exists() else 'PDF failed: open the HTML and print to PDF instead.')
+
+
+if __name__ == '__main__':
+    main()

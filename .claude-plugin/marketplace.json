@@ -1,0 +1,11 @@
+{
+  "name": "think-intensity",
+  "owner": { "name": "Think Strength" },
+  "plugins": [
+    {
+      "name": "think-intensity",
+      "source": "./",
+      "description": "Evaluate the critical thinking you invest in Claude Code collaboration: five dimensions, five attitudes, a reliance spectrum by task type, local HTML/PDF report."
+    }
+  ]
+}
