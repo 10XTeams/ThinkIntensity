@@ -9,7 +9,7 @@
 ## 安装
 
 ```
-/plugin marketplace add <owner>/think-intensity      # 或本地目录路径
+/plugin marketplace add 10XTeams/ThinkIntensity      # 或本地目录路径
 /plugin install think-intensity@think-intensity
 ```
 
