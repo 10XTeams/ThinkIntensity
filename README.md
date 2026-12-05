@@ -46,7 +46,7 @@
 agents/ti-rater.md       评分员（固定模型，保证口径一致）
 skills/think-intensity/
   SKILL.md               流程：提取 → 选择对话 → 分批 → 评分 → 复评 → 汇总 → 报告
-  references/            rubric.md（细则 v4.3）、calibration.md（校准样例）
+  references/            rubric.md（细则 v4.4）、calibration.md（校准样例）
   scripts/               extract / select / batch / verify / sample / aggregate / render（纯 Python 3，无依赖）
   assets/report.html     报告模板
 ```

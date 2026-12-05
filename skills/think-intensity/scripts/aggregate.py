@@ -14,7 +14,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-RUBRIC_VERSION = '4.3'
+RUBRIC_VERSION = '4.4'
 W = {'低': 1, '中': 2, '高': 3}
 V = {'U': 1.0, 'F': 0.6, 'N': 0.0}
 ST = ['①', '②', '③', '④', '⑤']
