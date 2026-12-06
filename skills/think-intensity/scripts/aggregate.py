@@ -54,10 +54,10 @@ def mean_core(d):
 def group_of(p):
     lv = p['demand']['level']
     if lv == '低':
-        return '低要求'
+        return '低探索性'
     if lv == '中':
-        return '中要求'
-    return {'决策型': '高要求·决策型', '产出型': '高要求·产出型', '探索型': '高要求·探索型'}.get(p.get('task_type'), '高要求·未分类')
+        return '中探索性'
+    return {'决策型': '高探索性·决策型', '产出型': '高探索性·产出型', '探索型': '高探索性·探索型'}.get(p.get('task_type'), '高探索性·未分类')
 
 
 def flag(p, k):
@@ -68,7 +68,7 @@ def state(group, ps, d):
     n = len(ps)
     over = sum(flag(p, 'overcontrol') for p in ps) / n if n else 0
     collab = sum(flag(p, 'collab') for p in ps) / n if n else 0
-    if group == '低要求':
+    if group == '低探索性':
         if over >= 0.25:
             return '过度把控'
         return '卸载' if (d['意图清晰']['score'] or 0) >= 8 else '依从'
@@ -145,7 +145,7 @@ def main():
     groups = defaultdict(list)
     for p in problems:
         groups[group_of(p)].append(p)
-    order = ['低要求', '中要求', '高要求·决策型', '高要求·产出型', '高要求·探索型', '高要求·未分类']
+    order = ['低探索性', '中探索性', '高探索性·决策型', '高探索性·产出型', '高探索性·探索型', '高探索性·未分类']
     G = []
     for g in order:
         ps = groups.get(g, [])

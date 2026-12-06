@@ -79,6 +79,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly: total /50 and overall state; the state of each task group (低要求 / 中要求 / 高要求·决策型 / 高要求·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in Claude Code transcripts on this machine only.
+Tell the user, briefly: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in Claude Code transcripts on this machine only.
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.
