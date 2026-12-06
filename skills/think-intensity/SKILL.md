@@ -22,6 +22,7 @@ Parse from the user's request (defaults in brackets). Which projects and convers
 python3 -I $SK/scripts/extract.py --out $RUN/data --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
 ```
 `--include/--exclude` only narrow what is extracted; the user still picks in Step 1b.
+Sessions from every interactive front end are included (terminal `cli`, VS Code `claude-vscode`, Desktop, JetBrains …); programmatic `sdk-*` sessions (`claude -p`, Agent SDK — prompts written by scripts) are skipped. Use `--skip-entrypoints ''` to keep them, or `--entrypoints cli,claude-vscode` for an explicit allowlist. Mention `turns_by_entrypoint` and `excluded_sessions` from the output when showing the table in Step 1b.
 
 ## Step 1b — The user picks the conversations (always, before any rating)
 Never batch or rate before the user has chosen. Show the numbered list:
@@ -79,6 +80,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in Claude Code transcripts on this machine only.
+Tell the user, briefly: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's Claude Code transcripts only (terminal, IDE extensions and the Desktop Code tab; not claude.ai chats).
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.

@@ -24,9 +24,23 @@
 
 技能会先列出带编号的项目（轮次、字数、对话数、最近日期），由你选择哪些项目、以及项目里的哪些对话进来评；选定后显示预估 token，确认后才开始评分。
 
+## 评测范围
+
+只评**在本机交互使用 Claude Code** 留下的记录（`~/.claude/projects`）。
+
+| | 方式 |
+|---|---|
+| ✅ 包含 | 终端（`claude`）；VS Code 扩展及 Cursor、Windsurf 等 VS Code 衍生编辑器；JetBrains 插件；Neovim / Emacs 等通过 IDE 协议接入的插件；Claude Desktop 的 Code 标签页 |
+| ❌ 不包含：程序化调用 | 来源为 `sdk-*` 的会话（`claude -p`、Agent SDK 等由脚本发起的调用），默认排除。**Zed（通过 ACP 接入）等基于 Agent SDK 的交互式前端也会因此被排除**，即使是你亲手打的对话 |
+| ❌ 不包含：不在本机 | 网页版 Claude Code（claude.ai/code）和云端会话；GitHub Actions（claude-code-action）；Slack 里的 Claude；claude.ai 网页与 Claude Desktop 的普通聊天 |
+| ❌ 不包含：其他工具 | Codex、GitHub Copilot 等非 Claude Code 的 AI 编程工具 |
+
+编辑器自动附带的打开文件 / 选中代码不当作你写的话，只保留为 `[IDE 打开: 文件]` / `[IDE 选中: 文件]` 标记。提取时会显示各来源的轮次和被排除的会话数。需要时可用 `--skip-entrypoints ''` 保留全部来源，或 `--entrypoints cli,claude-vscode` 只收指定来源。
+
 ## 数据与隐私
 
-- 只读 `~/.claude/projects` 下的本机记录；评分在你自己的账号下由子代理完成。
+- 只读本机记录，范围见上。
+- 评分在你自己的账号下由子代理完成。
 - 所有中间文件和报告都写在 `~/.think-intensity/runs/<时间>/`，不上传、不发布。
 - 报告里有你的原话，分享前请先自己看一遍。
 - 已经做过评测的会话会被自动排除，不会把评测过程本身评进去。
@@ -53,4 +67,4 @@ skills/think-intensity/
 
 ## 局限
 
-只覆盖 Claude Code 本机记录；在其他网页或工具里做的选择看不到；Claude 回复只保留开头、末尾和关键段落；截图不可见；细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。
+只覆盖上面「评测范围」里的本机记录；在其他网页或工具里做的选择看不到；Claude 回复只保留开头、末尾和关键段落；截图不可见；细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。

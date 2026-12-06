@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Extract user-authored turns from local Claude Code transcripts.
+"""Extract user-authored turns from local Claude Code transcripts (terminal, VS Code extension and
+other interactive front ends;
+programmatic sdk-* sessions are skipped by default).
 
 Reads <projects-dir>/<encoded-project>/*.jsonl (default ~/.claude/projects), keeps
 what the user typed plus the context a rater needs, and writes one JSON file per
@@ -8,6 +10,7 @@ project plus manifest.json into --out.
 Usage:
   extract.py --out DIR [--days 30 | --since YYYY-MM-DD [--until YYYY-MM-DD]]
              [--include REGEX] [--exclude REGEX] [--projects-dir PATH]
+             [--skip-entrypoints sdk- | --entrypoints cli,claude-vscode]
              [--max-turns-per-project N]
 """
 import argparse
@@ -31,6 +34,13 @@ FLAG = re.compile(r'需要你|你决定|你定|要不要|是否要|注意|风险
                   r'irreversible|instead|replaced|removed|skipped|trade-?off', re.I)
 GIT = re.compile(r'git (commit|push|merge|reset|rebase|branch -D|filter|tag)|gh (repo|release|pr)|rm -rf')
 SELF_MARK = re.compile(r'think-intensity:think-intensity|"skill":\s*"think-intensity')
+# Where a session came from: cli = terminal, claude-vscode = VS Code extension, others for other
+# interactive front ends (Desktop, JetBrains, …). sdk-* = programmatic calls (claude -p, Agent SDK)
+# whose prompts a script wrote, so they are skipped by default.
+DEFAULT_SKIP = 'sdk-'
+# Context the VS Code extension attaches to a message on its own (open file, selection, diagnostics).
+IDE_TAG = re.compile(r'<(ide_[a-z_]+)>(.*?)</\1>', re.S)
+IDE_LABEL = {'ide_opened_file': '打开', 'ide_selection': '选中'}
 
 
 def encode(path: str) -> str:
@@ -55,6 +65,21 @@ def text_of(content):
     return ' '.join(b.get('text', '') for b in content or [] if isinstance(b, dict) and b.get('type') == 'text')
 
 
+def strip_ide(c):
+    """Replace IDE-attached blocks with a short marker: the user did not type them, but which file
+    they had open or selected is a useful signal."""
+    marks = []
+    def sub(m):
+        path = re.search(r'(/[^\s:]+|[A-Za-z]:\\[^\s:]+)', m.group(2))
+        label = IDE_LABEL.get(m.group(1), m.group(1)[4:])
+        mark = f"[IDE {label}: {Path(path.group(1)).name if path else '?'}]"
+        if mark not in marks:
+            marks.append(mark)
+        return ''
+    text = IDE_TAG.sub(sub, c).strip()
+    return text, marks
+
+
 def parse_ts(s):
     try:
         return datetime.fromisoformat(s.replace('Z', '+00:00'))
@@ -62,12 +87,30 @@ def parse_ts(s):
         return None
 
 
-def extract_session(path, since, until):
+def session_entrypoint(lines):
+    for line in lines[:50]:
+        m = re.search(r'"entrypoint":\s*"([^"]+)"', line)
+        if m:
+            return m.group(1)
+    return 'cli'                                      # older transcripts have no entrypoint field
+
+
+def wanted(ep, only, skip):
+    if only:
+        return ep in only
+    return not any(ep.startswith(p) for p in skip)
+
+
+def extract_session(path, since, until, only, skip):
+    """Returns (turns, entrypoint); turns is None when the session is skipped."""
     turns, cur, askids = [], None, set()
     with open(path, errors='ignore') as fh:
         lines = fh.readlines()
+    ep = session_entrypoint(lines)
+    if not wanted(ep, only, skip):
+        return None, ep
     if any(SELF_MARK.search(l) for l in lines):
-        return None                                   # an earlier evaluation run: never rate it
+        return None, ep                               # an earlier evaluation run: never rate it
     sid = Path(path).stem[:8]
     for line in lines:
         try:
@@ -105,8 +148,11 @@ def extract_session(path, since, until):
                 a = re.search(r'<command-args>(.*?)</command-args>', c, re.S)
                 c = f"/{name} {a.group(1).strip() if a else ''}".strip()
             c = re.sub(r'<system-reminder>.*?</system-reminder>', '', c, flags=re.S).strip()
+            c, marks = strip_ide(c)
             if not c:
-                continue
+                continue                              # only IDE context, nothing typed
+            if marks:
+                c = c + '\n' + ' '.join(marks)
             cur = {'session': sid, 'ts': d['timestamp'][:16], 'user': c[:3000], '_texts': []}
             turns.append(cur)
         elif d.get('type') == 'assistant' and cur:
@@ -128,7 +174,7 @@ def extract_session(path, since, until):
                         cur.setdefault('actions', []).append('bash: ' + i['command'][:140])
                     elif n in ('Agent', 'Task'):
                         cur.setdefault('actions', []).append('subagent: ' + str(i.get('description', ''))[:60])
-    return turns
+    return turns, ep
 
 
 def finish(turns):
@@ -165,6 +211,9 @@ def main():
     ap.add_argument('--include', help='regex on the readable project name')
     ap.add_argument('--exclude', help='regex on the readable project name')
     ap.add_argument('--projects-dir', default=str(Path.home() / '.claude' / 'projects'))
+    ap.add_argument('--skip-entrypoints', default=DEFAULT_SKIP,
+                    help='comma-separated prefixes of session sources to skip [sdk-]; "" keeps all')
+    ap.add_argument('--entrypoints', help='comma-separated allowlist (e.g. cli,claude-vscode); overrides --skip-entrypoints')
     ap.add_argument('--max-turns-per-project', type=int, default=0, help='keep the most recent N turns (0 = all)')
     a = ap.parse_args()
 
@@ -177,8 +226,12 @@ def main():
     if not root.is_dir():
         sys.exit(f'No transcripts found at {root}')
 
+    only = {e.strip() for e in (a.entrypoints or '').split(',') if e.strip()}
+    skip = [e.strip() for e in a.skip_entrypoints.split(',') if e.strip()]
     manifest = {'since': since.date().isoformat(), 'until': (until - timedelta(seconds=1)).date().isoformat(),
-                'projects': {}, 'created': now.isoformat(timespec='seconds')}
+                'projects': {}, 'created': now.isoformat(timespec='seconds'),
+                'entrypoint_filter': {'only': sorted(only), 'skip': skip}, 'excluded_sessions': {}}
+    session_ep = {}
     for pdir in sorted(p for p in root.iterdir() if p.is_dir()):
         if is_scratch(pdir.name):
             continue
@@ -191,9 +244,12 @@ def main():
         for f in glob.glob(str(pdir / '*.jsonl')):
             if os.path.getmtime(f) < since.timestamp():
                 continue
-            got = extract_session(f, since, until)
+            got, ep = extract_session(f, since, until, only, skip)
+            if got is None and not wanted(ep, only, skip):
+                manifest['excluded_sessions'][ep] = manifest['excluded_sessions'].get(ep, 0) + 1
             if got:
                 turns.extend(got)
+                session_ep[got[0]['session']] = ep
         if not turns:
             continue
         turns.sort(key=lambda t: t['ts'])
@@ -207,7 +263,8 @@ def main():
         sessions = {}
         for t in turns:
             s = sessions.setdefault(t['session'], {'first': t['ts'], 'last': t['ts'], 'turns': 0, 'chars': 0,
-                                                   'title': re.sub(r'\s+', ' ', t['user'])[:60]})
+                                                   'title': re.sub(r'\s+', ' ', t['user'])[:60],
+                                                   'entrypoint': session_ep.get(t['session'], 'cli')})
             s['last'] = t['ts']; s['turns'] += 1; s['chars'] += len(json.dumps(t, ensure_ascii=False))
         manifest['projects'][name] = {'file': fname, 'turns': len(turns),
                                       'chars': sum(s['chars'] for s in sessions.values()),
@@ -215,9 +272,15 @@ def main():
     tot_t = sum(p['turns'] for p in manifest['projects'].values())
     tot_c = sum(p['chars'] for p in manifest['projects'].values())
     manifest['total_turns'], manifest['total_chars'] = tot_t, tot_c
+    by_ep = {}
+    for p in manifest['projects'].values():
+        for s in p['sessions'].values():
+            by_ep[s['entrypoint']] = by_ep.get(s['entrypoint'], 0) + s['turns']
+    manifest['turns_by_entrypoint'] = by_ep
     manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-    print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens')}, ensure_ascii=False))
+    print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens',
+                                               'turns_by_entrypoint', 'excluded_sessions')}, ensure_ascii=False))
     for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
         print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
 
