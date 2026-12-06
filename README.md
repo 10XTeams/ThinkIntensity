@@ -1,79 +1,177 @@
-# think-intensity
+# Think Intensity
 
-评估你在 Claude Code 协作中投入的批判性思维（思考强度）。读取本机的会话记录，按"一个问题的完整解决过程"切分，由并行的评分子代理按细则打分，再抽样复评，最后生成本地 HTML / PDF 报告。
+**English** · [简体中文](README.zh-CN.md)
 
-- **五个维度**：意图清晰、独立判断、验证、理解、担当与标准
-- **五项态度**：求真、开放、好奇、独立、审慎
-- **状态光谱**：按任务分组（低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型）定位到回避使用、过度把控、协作增强、合理放手、被动依从、放弃判断
+> How much of the thinking is still yours?
+> A Claude Code plugin that reads your own sessions and shows you where you think hard, and where you've quietly stopped.
 
-## 安装
+---
+
+## 11:40 p.m.
+
+You've been pairing with Claude Code all evening. It's going well. Claude refactored the payment module, wrote the tests, and reports back:
+
+> ✅ All 42 tests pass. I also simplified the retry logic and removed an unused config flag.
+
+You type `ok, commit and push`. You go to bed.
+
+Three days later, a customer is charged twice. The "unused" flag was used by another service. The tests passed because they only covered the cases Claude chose to write. When you scroll back through the session, the truth is uncomfortable: **you never made a single decision in that conversation.** Claude decided the scope, changed the retry policy, deleted the flag and wrote the checks for itself. You approved a summary.
+
+You weren't lazy. You were *fluent*. The answers looked right, the formatting was clean, and the green check mark felt like evidence.
+
+That moment has a name.
+
+## Cognitive surrender
+
+In November 2026, Addy Osmani published an essay on X, [**Critical thinking when agents do the work**](https://x.com/addyosmani/article/2117512471930167377) ([post](https://x.com/addyosmani/status/2117512471930167377)). His argument: agents remove the friction that used to *force* us to think, so now thinking has to be put back on purpose. He describes a slope with three stages:
+
+| Stage | What it looks like |
+|---|---|
+| **Cognitive offloading** | You hand over the work but keep the judgement and the ownership. Healthy. |
+| **Deferral** | The AI's output becomes an input you no longer check. |
+| **Cognitive surrender** | The AI's answer quietly becomes *your* answer, and it doesn't feel like you need to check. |
+
+He also makes two points that stuck with us. **Polish is no longer a useful signal**: fluent, confident output tells you nothing about whether it's right. And you can **surrender verification itself**: when an agent writes both the code and the tests, a green test run can stand in for evidence it doesn't contain.
+
+This isn't just one engineer's hunch. The research is catching up:
+
+- **Wharton, 2026: "cognitive surrender" measured.** Steven Shaw and Gideon Nave, who coined the term, ran three preregistered experiments (N = 1,372, 9,593 trials) where people could consult an AI on reasoning problems. They did, on most trials. When the AI was right, accuracy rose about 25 points. When it was wrong, accuracy *fell* about 15 points below people with no AI at all, and confidence went **up** either way. People with higher trust in AI and lower need for cognition surrendered more. → [Thinking—Fast, Slow, and Artificial (SSRN)](https://papers.ssrn.com/abstract=6097646) · [Wharton summary](https://executiveeducation.wharton.upenn.edu/thought-leadership/wharton-at-work/2026/05/thinking-fast-slow-and-artificially/)
+- **Microsoft Research, CHI 2025: confidence crowds out checking.** A survey of 319 knowledge workers across 936 real AI tasks found that the more people trusted GenAI, the less critical thinking they reported; the more they trusted *themselves*, the more they thought. Critical thinking didn't disappear. It moved toward verifying, integrating and stewarding AI output. → [Lee et al., The Impact of Generative AI on Critical Thinking](https://www.microsoft.com/en-us/research/?p=1135061)
+
+So the question isn't "do you use AI too much?" Using AI is fine, and often makes you better. The real question is:
+
+**When you work with Claude, which of those decisions are actually yours?**
+
+You probably *think* you know. Most of us rate ourselves by our best sessions. Think Intensity rates you by all of them.
+
+## What Think Intensity does
+
+It reads your local Claude Code transcripts and grades **you**, not Claude.
+
+1. **Splits your history into problems.** Not messages, not sessions: one problem from "here's what I want" to done (or abandoned), even across days.
+2. **Asks how much each problem demanded.** A one-line rename and a database migration that touches production shouldn't be judged the same way. Each problem is rated on uncertainty, number of key decisions, consequence (reversible? outward-facing?), novelty and conflict.
+3. **Scores five things you did or didn't do** — and *who* did it: **you**, **Claude** (and you accepted), or **nobody**.
+
+| Dimension | The question |
+|---|---|
+| **Clear intent** | Did you state the goal, constraints and "done" *before* Claude started, or did Claude have to guess? |
+| **Own judgement** | On key decisions, did you give your own view, compare or push back, or just accept? |
+| **Verification** | Did you look at real evidence before approving, or only at the summary? |
+| **Understanding** | Do you know which trade-offs Claude made, and why? |
+| **Ownership & standards** | Did you review before anything irreversible or outward-facing, and keep what you learned? |
+
+Plus five attitudes drawn from the classic disposition research: **truth-seeking, open-mindedness, curiosity, independence, prudence**.
+
+4. **Places you on a reliance spectrum, per task type.** Delegating a routine task completely is *good*. Surrendering a key decision is not. So you get a position for each kind of work:
+
+| | |
+|---|---|
+| **Avoidance** | Not using AI where it would clearly help |
+| **Over-control** | Won't let go of small things |
+| **Augmented** | Using AI to think more deeply |
+| **Sensible delegation** | Hands the work over, keeps the judgement |
+| **Passive acceptance** | Claude's output is adopted without checking |
+| **Surrendered judgement** | Claude's answer quietly becomes your conclusion |
+
+5. **Double-checks itself.** Parallel rater agents score against a fixed rubric with calibration examples; a sample is re-scored independently to measure agreement.
+6. **Writes you a report**, local HTML with one-click PDF, in a consulting-style layout: a plain-language summary, where you're strong, what to fix first, and **your own words quoted as evidence**, so every judgement can be traced back to a real moment.
+
+## Try it
 
 ```
-/plugin marketplace add 10XTeams/ThinkIntensity      # 或本地目录路径
+/plugin marketplace add 10XTeams/ThinkIntensity
 /plugin install think-intensity@think-intensity
 ```
 
-## 使用
+Then just ask Claude Code:
 
-在 Claude Code 里直接说，例如：
+- *"Evaluate my think intensity for the last 30 days"*
+- *"Quick re-test, only the Pose3D and Opera projects"* (sampling mode, much cheaper)
+- *"Make a PDF"* (or click **Export PDF** in the report)
+- *"Merge the results from this machine and my laptop"*
 
-- "评测我最近 30 天的思考强度"
-- "快速复测一下，只看 Pose3D 和 Opera"（抽样模式，更省）
-- "生成 PDF"（也可以在打开的报告右上角点「导出 PDF」，导出的 PDF 与网页版式一致）
-- "把这台和另一台机器的结果合并"
+You stay in control the whole way: it lists your projects (turns, characters, conversations, last date), you pick which projects and conversations go in, it shows an estimated token cost, and nothing is scored until you confirm.
 
-技能会先列出带编号的项目（轮次、字数、对话数、最近日期），由你选择哪些项目、以及项目里的哪些对话进来评；选定后显示预估 token，确认后才开始评分。
+### Report language
 
-## 报告语言
+- **Auto-detected** from what *you* typed in the selected conversations (code, paths and links ignored). Chinese is split into Simplified and Traditional.
+- **Confirmed before scoring**: you'll be asked once, with the detected language as default. Or say it upfront: *"report in English"*.
+- It has to be fixed before scoring, because problem titles and reasons are written by the raters in that language. Your quotes always stay in the original.
+- Built-in UI text for English, Simplified Chinese and Traditional Chinese (`assets/i18n/`); any other language is translated from English at render time.
 
-- **自动检测**：按你选中的对话里你自己输入的内容（不算代码、路径、链接）统计各语言占比，占比最高的作为默认报告语言。中文区分简体和繁体（按只在其中一种字体里出现的字判断，"好的"这类分不出的句子归入更常用的那种）。
-- **评分前确认**：开始评分前会问一次报告语言，默认选项是检测到的语言，也可以选别的或直接输入任意语言。也可以一开始就指定，例如"用英文出报告"。
-- 语言要在评分前定下来，因为问题标题、评分理由是评分员按这个语言写的；你的原话引用始终保留原文。
-- 内置简体中文、繁體中文（台湾用语）、英文三套界面文字（`assets/i18n/`）；其他语言由 Claude 在生成报告时从英文版翻译一份。
-- 已有的报告可以换语言重新生成，但只有界面文字会变，标题和理由仍是评分时的语言；要整体换语言需要重新评分。
+## Where the rubric comes from
 
-## 评测范围
+Think Intensity takes the long-established structure of critical-thinking research and moves it from the exam room into your AI work:
 
-只评**在本机交互使用 Claude Code** 留下的记录（`~/.claude/projects`）。
-
-| | 方式 |
+| Source | What we took |
 |---|---|
-| ✅ 包含 | 终端（`claude`）；VS Code 扩展及 Cursor、Windsurf 等 VS Code 衍生编辑器；JetBrains 插件；Neovim / Emacs 等通过 IDE 协议接入的插件；Claude Desktop 的 Code 标签页 |
-| ❌ 不包含：程序化调用 | 来源为 `sdk-*` 的会话（`claude -p`、Agent SDK 等由脚本发起的调用），默认排除。**Zed（通过 ACP 接入）等基于 Agent SDK 的交互式前端也会因此被排除**，即使是你亲手打的对话 |
-| ❌ 不包含：不在本机 | 网页版 Claude Code（claude.ai/code）和云端会话；GitHub Actions（claude-code-action）；Slack 里的 Claude；claude.ai 网页与 Claude Desktop 的普通聊天 |
-| ❌ 不包含：其他工具 | Codex、GitHub Copilot 等非 Claude Code 的 AI 编程工具 |
+| Addy Osmani, [*Critical thinking when agents do the work*](https://x.com/addyosmani/article/2117512471930167377) (X, 2026) | The offloading → deferral → surrender spectrum; intent debt; "polish isn't a signal"; surrendering verification |
+| Shaw & Nave, [*Thinking—Fast, Slow, and Artificial*](https://papers.ssrn.com/abstract=6097646) (Wharton, 2026) | The concept and evidence for cognitive surrender; trust and need for cognition as drivers |
+| Lee et al., [*The Impact of Generative AI on Critical Thinking*](https://www.microsoft.com/en-us/research/?p=1135061) (CHI 2025) | Critical thinking shifting toward verification, integration and task stewardship |
+| Facione, [*The Delphi Report*](https://philarchive.org/rec/FACCTA) (APA, 1990) | Expert consensus definition: interpretation, analysis, evaluation, inference, explanation, self-regulation, plus dispositions |
+| **CCTST** / **CCTDI** (California Critical Thinking Skills Test / Disposition Inventory) | Skill dimensions; the five attitudes (truth-seeking, open-mindedness, curiosity…) |
+| **W-GCTA** (Watson-Glaser Critical Thinking Appraisal) | Recognizing assumptions, evaluating arguments, drawing inferences |
+| **HCTA** (Halpern Critical Thinking Assessment) | Hypothesis testing, likelihood and uncertainty, decision making |
 
-编辑器自动附带的打开文件 / 选中代码不当作你写的话，只保留为 `[IDE 打开: 文件]` / `[IDE 选中: 文件]` 标记。提取时会显示各来源的轮次和被排除的会话数。需要时可用 `--skip-entrypoints ''` 保留全部来源，或 `--entrypoints cli,claude-vscode` 只收指定来源。
+An overview of these standardized instruments: [Stanford Encyclopedia of Philosophy — Critical Thinking: Assessment](https://plato.stanford.edu/entries/critical-thinking/assessment.html).
 
-## 数据与隐私
+Standardized tests answer *"can I think?"*. Think Intensity answers *"did I actually think, in my real work with AI?"*. You can be strong at the first and still be surrendering in the second.
 
-- 只读本机记录，范围见上。
-- 评分在你自己的账号下由子代理完成。
-- 所有中间文件和报告都写在 `~/.think-intensity/runs/<时间>/`，不上传、不发布。
-- 报告里有你的原话，分享前请先自己看一遍。
-- 已经做过评测的会话会被自动排除，不会把评测过程本身评进去。
+The full scoring rules are in [`references/rubric.md`](skills/think-intensity/references/rubric.md) (v4.5) with [calibration examples](skills/think-intensity/references/calibration.md). Prefer to rate yourself by hand first? There's a 16-item self-assessment scorecard (Chinese) in [`docs/`](docs/AI时代批判性思维打分表.md), also as an [interactive page](docs/scorecard.html).
 
-## 成本参考
+## Your data stays yours
 
-约 1.2 token / 字符。30 天、约 1300 轮、140 万字符的全量评测，加上复评，大约 180 万 token。抽样模式（每个项目最近 40 轮）通常在 50 万 token 以内。
+- Reads only local transcripts in `~/.claude/projects`.
+- Scoring runs as subagents under your own Claude account.
+- Every intermediate file and the report go to `~/.think-intensity/runs/<timestamp>/`. Nothing is uploaded or published.
+- The report quotes your own words, so read it before you share it.
+- Sessions that ran the evaluation itself are excluded automatically.
 
-## 多台机器
+## What's in scope
 
-每台机器分别运行，把各自的 `~/.think-intensity/runs/<run>/`（只需要 `results/` 和 `data/manifest.json`）拷到一处，然后让技能做 merge。细则版本或评分模型不同的结果会被标为"不可直接比较"。
+Only **interactive Claude Code on this machine**:
 
-## 结构
+| | |
+|---|---|
+| ✅ Included | Terminal (`claude`); the VS Code extension and forks (Cursor, Windsurf…); JetBrains plugin; Neovim / Emacs via the IDE protocol; the Code tab in Claude Desktop |
+| ❌ Programmatic | `sdk-*` sessions (`claude -p`, Agent SDK, scripts) are excluded by default. **This also excludes Agent-SDK-based front-ends such as Zed (via ACP)**, even if you typed every message |
+| ❌ Not on this machine | Claude Code on the web (claude.ai/code) and cloud sessions; GitHub Actions; Claude in Slack; regular claude.ai / Desktop chats |
+| ❌ Other tools | Codex, GitHub Copilot and other non-Claude-Code assistants |
+
+Files your editor attaches automatically (open file, selection) don't count as your words; they are kept only as `[IDE 打开: file]` / `[IDE 选中: file]` markers. Extraction prints turns per source and how many sessions were excluded. Use `--skip-entrypoints ''` to keep every source, or `--entrypoints cli,claude-vscode` to keep only some.
+
+## Cost
+
+About 1.2 tokens per character of transcript. A full 30-day run (~1,300 turns, ~1.4M characters) including the double-rating check is roughly **1.8M tokens**. Sampling mode (latest 40 turns per project) usually stays **under 500K**.
+
+## Multiple machines
+
+Run it on each machine, copy each `~/.think-intensity/runs/<run>/` (only `results/` and `data/manifest.json` are needed) into one place, and ask the skill to merge. Results from a different rubric version or rater model are flagged as not directly comparable.
+
+## Honest limits
+
+- It only sees the local transcripts above. Decisions you made in other tools, in meetings or in your head are invisible.
+- Claude's replies are kept only in part (opening, ending, key paragraphs). Screenshots aren't visible.
+- The rubric has **not** been externally validated. Use it to track **your own change over time**, not to compare yourself with others.
+
+## Project layout
 
 ```
-.claude-plugin/          plugin.json、marketplace.json
-agents/ti-rater.md       评分员（固定模型，保证口径一致）
+.claude-plugin/          plugin.json, marketplace.json
+agents/ti-rater.md       the rater (fixed model so scores stay comparable)
 skills/think-intensity/
-  SKILL.md               流程：提取 → 选择对话 → 分批 → 评分 → 复评 → 汇总 → 报告
-  references/            rubric.md（细则 v4.5）、calibration.md（校准样例）
-  scripts/               extract / select / batch / verify / sample / aggregate / render（纯 Python 3，无依赖）
-  assets/report.html     报告模板
-  assets/i18n/           报告界面文字：zh.json（简体）、zh-Hant.json（繁體）、en.json（其他语言从 en.json 翻译）
+  SKILL.md               extract → select → batch → rate → re-rate → aggregate → report
+  references/            rubric.md (v4.5), calibration.md
+  scripts/               extract / select / batch / verify / sample / aggregate / render (Python 3, no deps)
+  assets/report.html     report template
+  assets/i18n/           zh.json, zh-Hant.json, en.json
+docs/                    self-assessment scorecard (Markdown + interactive HTML)
 ```
 
-## 局限
+## License
 
-只覆盖上面「评测范围」里的本机记录；在其他网页或工具里做的选择看不到；Claude 回复只保留开头、末尾和关键段落；截图不可见；细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。
+[MIT](LICENSE)
+
+---
+
+*Hand off the work. Keep the judgement.* Run it once, pick the lowest dimension, and run it again in a month.
