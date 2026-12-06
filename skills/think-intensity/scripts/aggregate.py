@@ -19,6 +19,7 @@ W = {'低': 1, '中': 2, '高': 3}
 V = {'U': 1.0, 'F': 0.6, 'N': 0.0}
 ST = ['①', '②', '③', '④', '⑤']
 DIM = {'①': '意图清晰', '②': '独立判断', '③': '验证', '④': '理解', '⑤': '担当与标准'}
+FEATURES = ['不确定性', '主干决定数', '后果', '新颖度', '冲突']
 ATT = {'T1': '求真', 'T2': '开放', 'T3': '好奇', 'T4': '独立', 'T5': '审慎'}
 
 
@@ -89,6 +90,16 @@ def case(p):
             'per_trunk': p.get('per_trunk', [])}
 
 
+def item(p):
+    dm = p['demand']
+    return {'id': p['id'], 'project': p.get('project'), 'title': p.get('title'), 'level': dm['level'],
+            'group': group_of(p), 'task_type': p.get('task_type'),
+            'features': {k: dm.get(k) for k in FEATURES}, 'trunk': p.get('trunk_decisions', []),
+            'stages': {s: {k: p['stages'].get(s, {}).get(k, '') for k in ('v', 'why', 'quote')} for s in ST},
+            'per_trunk': p.get('per_trunk', []), 'collab': flag(p, 'collab'), 'confirm_use': flag(p, 'confirm_use'),
+            'overcontrol': flag(p, 'overcontrol'), 'note': p.get('note', '')}
+
+
 def agreement(orig, rer):
     A = {p['id']: p for p in orig}
     pairs = [(A[p['id']], p) for p in rer if p['id'] in A]
@@ -134,7 +145,7 @@ def main():
             problems += r['problems']
             for k, v in r.get('T', {}).items():
                 if isinstance(v.get('score'), (int, float)):
-                    att[k].append((v['score'], len(r['problems'])))
+                    att[k].append((v['score'], len(r['problems']), v.get('reason', ''), v.get('evidence', [])))
             meta['rubric'].add(r.get('rubric_version', '?'))
             meta['model'].add(r.get('rater_model', '?'))
     if not problems:
@@ -158,10 +169,14 @@ def main():
     by_proj = defaultdict(list)
     for p in problems:
         by_proj[p.get('project', '?')].append(p)
-    P = [{'project': k, 'n': len(v), 'high': sum(p['demand']['level'] == '高' for p in v), 'dims': dims(v)}
-         for k, v in sorted(by_proj.items(), key=lambda x: -len(x[1]))]
-    T = {k: {'name': ATT[k], 'score': round(sum(s * n for s, n in v) / sum(n for _, n in v), 2),
-             'min': min(s for s, _ in v), 'max': max(s for s, _ in v)} for k, v in sorted(att.items())}
+    P = []
+    for k, v in sorted(by_proj.items(), key=lambda x: -len(x[1])):
+        d = dims(v)
+        P.append({'project': k, 'n': len(v), 'high': sum(p['demand']['level'] == '高' for p in v),
+                  'levels': dict(Counter(p['demand']['level'] for p in v)), 'dims': d, 'mean': mean_core(d)})
+    T = {k: {'name': ATT[k], 'score': round(sum(x[0] * x[1] for x in v) / sum(x[1] for x in v), 2),
+             'min': min(x[0] for x in v), 'max': max(x[0] for x in v),
+             'reasons': [{'reason': x[2], 'evidence': x[3]} for x in v if x[2]]} for k, v in sorted(att.items())}
 
     def score(p):
         xs = [stage_val(p, s) for s in ST[1:]]
@@ -181,6 +196,7 @@ def main():
         'groups': G, 'attitude': T, 'projects': P,
         'confirm_use_rate': round(sum(flag(p, 'confirm_use') for p in problems) / len(problems), 3),
         'cases': {'strong': [case(p) for p in strong], 'weak': [case(p) for p in weak]},
+        'items': [item(p) for p in problems],
         'unclosed': [{'id': p['id'], 'title': p.get('title')} for p in problems
                      if p['stages']['⑤'].get('v') == 'N' and '放弃' in p['stages']['⑤'].get('why', '')][:10],
     }

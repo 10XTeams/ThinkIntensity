@@ -1,6 +1,6 @@
 ---
 name: think-intensity
-description: Evaluate the user's "think intensity" — the critical thinking they invest when collaborating with Claude Code — from their local session transcripts. Scores five dimensions (意图清晰、独立判断、验证、理解、担当与标准) and five attitudes, places each task group on a reliance spectrum (过度把控/协作增强/卸载/依从/投降), and renders a local HTML/PDF report. Use when the user asks to evaluate, assess or re-test their critical thinking / 思考强度 / AI collaboration habits, or to merge results from several machines.
+description: Evaluate the user's "think intensity" — the critical thinking they invest when collaborating with Claude Code — from their local session transcripts. Scores five dimensions (意图清晰、独立判断、验证、理解、担当与标准) and five attitudes, places each task group on a reliance spectrum (回避使用/过度把控/协作增强/合理放手/被动依从/放弃判断), and renders a local HTML/PDF report. Use when the user asks to evaluate, assess or re-test their critical thinking / 思考强度 / AI collaboration habits, or to merge results from several machines.
 ---
 
 # Think Intensity evaluation
@@ -68,7 +68,7 @@ Dispatch one more `think-intensity:ti-rater` with `mode: rerate`, `data: $RUN/sa
 python3 -I $SK/scripts/aggregate.py --results $RUN/results --manifest $RUN/data/manifest.json [--rerate $RUN/rerate.result.json] --out $RUN/summary.json
 python3 -I $SK/scripts/render.py --summary $RUN/summary.json --out $RUN/report.html [--pdf $RUN/report.pdf]
 ```
-Open the HTML for the user (`open` on macOS, `xdg-open` on Linux, `start` on Windows).
+Open the HTML for the user (`open` on macOS, `xdg-open` on Linux, `start` on Windows). The report has an 「导出 PDF」 button (top right) that prints with the same layout; `--pdf` produces the identical file headlessly.
 
 ## Merge mode (several machines)
 Copy each machine's `~/.think-intensity/runs/<run>/` folder (only `results/`, `data/manifest.json` and optionally `rerate.result.json` are needed) into one place, then:
