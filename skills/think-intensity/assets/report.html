@@ -51,18 +51,19 @@ h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.35}
 .minispec .track{position:relative;height:6px;background:linear-gradient(90deg,#c0584b 0%,#d6a04d 22%,#5b9a7a 38%,#5b9a7a 62%,#d6a04d 78%,#c0584b 100%)}
 .minispec .track i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--navy);border:2px solid #fff;box-shadow:0 0 0 1px var(--navy)}
 .minispec .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.exec-side .how .pts{gap:5px 10px;font-size:12px;margin-top:6px}
 .exec-side .how{justify-self:stretch;font-size:12px;color:var(--sub);border-top:1px solid var(--rule);padding-top:10px}
 .exec-main{border-top:3px solid var(--ink-rule);padding-top:14px;display:grid;gap:4px;align-content:start}
 .exec-main .intro{color:var(--sub);font-size:13.5px;padding-bottom:8px}
 .exec ol{margin:0;padding:0;list-style:none;counter-reset:k}
-.exec li{counter-increment:k;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 0;border-top:1px solid var(--rule)}
-.exec li::before{content:counter(k,decimal-leading-zero);font-family:var(--f-num);font-weight:500;color:var(--navy-2);font-size:15px;line-height:1.5}
-.exec li strong{display:block;font-family:var(--f-serif);font-size:16px;margin-bottom:2px}
-.exec li span{color:var(--sub)}
-.exec li.act::before{color:var(--warn)}
-.exec li.caveat{grid-template-columns:1fr;padding-top:12px}
-.exec li.caveat::before{content:none}
-.exec li.caveat span{font-size:12px;color:var(--muted)}
+.exec ol>li{counter-increment:k;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 0;border-top:1px solid var(--rule)}
+.exec ol>li::before{content:counter(k,decimal-leading-zero);font-family:var(--f-num);font-weight:500;color:var(--navy-2);font-size:15px;line-height:1.5}
+.exec ol>li strong{display:block;font-family:var(--f-serif);font-size:16px;margin-bottom:2px}
+.exec ol>li span{color:var(--sub)}
+.exec ol>li.act::before{color:var(--warn)}
+.exec ol>li.caveat{grid-template-columns:1fr;padding-top:12px}
+.exec ol>li.caveat::before{content:none}
+.exec ol>li.caveat span{font-size:12px;color:var(--muted)}
 
 /* chapters */
 section.ch{margin-top:64px;display:grid;gap:22px}
@@ -83,6 +84,7 @@ figure.ex{margin:0;display:grid;gap:12px;min-width:0;align-content:start}
 
 /* tables */
 .tbl{overflow-x:auto}
+.actions table{table-layout:fixed}.actions th:nth-child(1){width:11%}.actions th:nth-child(2){width:14%}.actions th:nth-child(3){width:25%}.actions th:nth-child(4){width:20%}.actions th:nth-child(5){width:30%}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
 th{font-size:11px;color:var(--sub);font-weight:700;letter-spacing:.05em;white-space:nowrap;padding-top:4px}
@@ -142,6 +144,14 @@ td small{font-size:10px;color:var(--muted);margin-left:3px;font-family:var(--f-n
 @media screen and (max-width:760px){.types{grid-template-columns:1fr}}
 .types>div{display:grid;gap:2px;font-size:12.5px;color:var(--sub);border-top:2px solid var(--navy);padding-top:8px}
 .types b{color:var(--ink);font-size:14px}
+.pts{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 16px;font-size:13.5px;max-width:84ch}
+.pts li{display:contents}
+.pts b{font-weight:700;color:var(--ink);white-space:nowrap;display:flex;align-items:baseline;gap:9px}
+.pts b::before{content:"";width:5px;height:5px;background:var(--navy-2);flex:none;transform:translateY(-2px)}
+.pts span{color:var(--sub)}
+.ch-head .pts{grid-column:2}
+@media screen and (max-width:760px){.ch-head .pts{grid-column:1}}
+.note .pts{font-size:12.5px}
 .note{font-size:12.5px;color:var(--sub);padding:10px 14px;background:var(--tint);border-left:2px solid var(--navy-2)}
 
 /* radars */
@@ -190,7 +200,7 @@ td small{font-size:10px;color:var(--muted);margin-left:3px;font-family:var(--f-n
 .st.N{color:var(--bad);background:var(--bad-soft)} .st.NA{color:var(--muted);background:var(--tint)}
 .ev{font-size:12.5px;display:grid;gap:8px}
 .ev>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:baseline}
-.ev .st{padding:0 5px}
+.ev .st{padding:0 6px;white-space:nowrap}
 .ev blockquote{grid-column:2}
 blockquote{margin:0;padding:3px 10px;border-left:2px solid var(--navy-3);color:var(--sub);font-size:12px;background:var(--tint);font-style:normal}
 .warn-line{font-size:13px;color:var(--bad);font-weight:700}
@@ -213,7 +223,7 @@ blockquote{margin:0;padding:3px 10px;border-left:2px solid var(--navy-3);color:v
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .doc{margin:0 auto;box-shadow:none;width:1060px;max-width:none}
   .toolbar{display:none!important}
-  figure.ex,.case,.finding-head,tr,.exec li,.flow,.radar,.spec{break-inside:avoid}
+  figure.ex,.case,.finding-head,tr,.exec ol>li,.flow,.radar,.spec{break-inside:avoid}
   .ch-head,.ex-cap,.finding-head{break-after:avoid}}
 </style>
 </head>
@@ -275,9 +285,11 @@ function table(heads,rows,align){const w=el('div','tbl'),t=el('table'),th=el('th
 let exNo=0;
 function exhibit(title,nodes,src=true){const f=el('figure','ex');const cap=el('div','ex-cap');cap.append(el('span','ex-no','图表 '+String(++exNo).padStart(2,'0')),el('span','ex-title',title));f.append(cap,...nodes);if(src)f.append(el('div','src',SRC));return f}
 const inner=el('div','inner');
-function chapter(no,kicker,title,sub){const s=el('section','ch');const h=el('div','ch-head');h.append(el('div','ch-no',no),el('div','ch-kicker',kicker),el('h2',null,title));if(sub){const p=el('p');p.innerHTML='';p.append(...[].concat(sub));h.append(p)}s.append(h);inner.append(s);return s}
+function pts(list){const u=el('ul','pts');list.filter(Boolean).forEach(([k,v])=>{const li=el('li');li.append(el('b',null,k),el('span',null,v));u.append(li)});return u}
+function chapter(no,kicker,title,sub,bullets){const s=el('section','ch');const h=el('div','ch-head');h.append(el('div','ch-no',no),el('div','ch-kicker',kicker),el('h2',null,title));if(sub){const p=el('p');p.append(...[].concat(sub));h.append(p)}if(bullets&&bullets.length)h.append(pts(bullets));s.append(h);inner.append(s);return s}
 
 /* derived findings */
+const TD=S.total_dims||DIMS.filter(d=>S.dims[d].score!=null);
 const groups=S.groups||[];
 const byRank=[...groups].sort((a,b)=>(RANK[a.state]??9)-(RANK[b.state]??9));
 const best=byRank[0],worst=byRank[byRank.length-1];
@@ -296,89 +308,76 @@ const smallN=DIMS.some(d=>S.dims[d].n>0&&S.dims[d].n<3)||groups.some(g=>g.n<3);
 const xOf=(st,v,lo,hi)=>{const i=STATES.findIndex(s=>s[0]===st);if(i<0)return null;let f=.5;
   if(st==='依从'&&v!=null)f=(hi-v)/(hi-lo);if(st==='投降'&&v!=null)f=(lo-v)/lo;return (i+Math.min(.88,Math.max(.12,f)))/6*100};
 
+/* reader-facing names: the main body speaks in plain task names; the appendix maps them to the method's levels */
+const GN={'低探索性':'例行任务','中探索性':'需要把关的任务','高探索性·决策型':'关键决策','高探索性·产出型':'大批量产出','高探索性·探索型':'开放调研','高探索性·未分类':'需要你主导的任务'};
+const GPLAIN={'低探索性':'答案明确、可以撤销','中探索性':'有取舍，或撤销有成本','高探索性·决策型':'没有现成答案，产出是一个决定','高探索性·产出型':'没有现成答案，要产出大量交付物','高探索性·探索型':'没有现成答案的调研问答','高探索性·未分类':'没有现成答案'};
+const gn=g=>GN[g]||g;
+const IMPACT={'意图清晰':'Claude 只能猜你的要求，交付后常常需要返工。','独立判断':'方向由 Claude 决定，结果可能不是你真正想要的。',
+  '验证':'未经检验的结果直接进入代码和文档，错误要到后面才暴露，返工成本更高。','理解':'你不清楚 Claude 做了哪些取舍，后续决定会建立在你不了解的前提上。',
+  '担当与标准':'问题可能再次出现，好的结论和经验没有留下来。'};
+const ACT={'意图清晰':'开工前写下约束和验收标准','独立判断':'关键决定先说出自己的倾向','验证':'放行前看一份证据','理解':'对 Claude 的取舍追问一句“为什么”','担当与标准':'收尾时检查改动、把结论写下来'};
+const STRONGTXT={'意图清晰':'开工前讲清了目标和约束','独立判断':'关键决定上先给出自己的判断','验证':'主动要求检验，甚至让 Claude 对抗检查','理解':'追问原因、复述取舍','担当与标准':'把结论沉淀进文档或 backlog'};
+const weakList=g=>coreDims(g).filter(k=>g.dims[k]&&g.dims[k].score!=null&&g.dims[k].score<8).sort((a,b)=>g.dims[a].score-g.dims[b].score);
+const goodGroups=groups.filter(g=>RANK[g.state]<=1),badGroups=groups.filter(g=>RANK[g.state]>=2).sort((a,b)=>RANK[b.state]-RANK[a.state]);
+
+/* actions: the reader's to-do list, derived from the data */
+const actions=[];
+badGroups.forEach(g=>weakList(g).slice(0,2).forEach(k=>actions.push({pri:'优先',where:gn(g.group),what:ACT[k],why:`“${DPLAIN[k]}”只有 ${f1(g.dims[k].score)}/10`,how:ADVICE[k]})));
+goodGroups.filter(g=>g.group!=='低探索性').forEach(g=>{const sd=strongDims(g).filter(k=>k!=='意图清晰').slice(0,2);if(sd.length)actions.push({pri:'保持',where:gn(g.group),what:sd.map(k=>STRONGTXT[k]).join('；'),why:`这类任务处在“${D(g.state)}”`,how:'把这套做法带到需要把关的任务上。'})});
+const lowG=groups.find(g=>g.group==='低探索性');
+if(lowG&&lowG.state==='卸载')actions.push({pri:'保持',where:'例行任务',what:'继续放手',why:'目标讲得清楚，交给 Claude 是合理的',how:'省下的精力用在需要把关的任务上。'});
+if(lowG&&lowG.state==='过度把控')actions.push({pri:'优先',where:'例行任务',what:'少改细节，多放手',why:'在措辞、样式上反复修改',how:'例行任务只确认结果是否达标，不逐句修改。'});
+if(projs.length&&projs[0].mean<8&&projs.length>1){const p=projs[0];const w=['独立判断','验证','理解','担当与标准'].filter(k=>p.dims[k].score!=null).sort((a,b)=>p.dims[a].score-p.dims[b].score)[0];
+  actions.push({pri:'从这里开始',where:short(p.project),what:w?ACT[w]:'先从这个项目练习',why:`均分最低（${f1(p.mean)}）${w?`，${w} ${f1(p.dims[w].score)}`:''}`,how:'下一次迭代里，每次提交前按上面的做法检查一次。'})}
+
 /* cover */
 const cover=el('header','cover');const ct=el('div','cover-top');ct.append(el('span',null,'THINK INTENSITY ASSESSMENT'),el('span',null,'仅供本人阅读'));
-cover.append(ct,el('h1',null,'与 AI 协作中的批判性思维评测'),
-  el('p','lead','基于本机 Claude Code 对话记录，评估你在与 AI 协作时，是否投入了与任务相称的判断、检验与担当。'));
-const facts=el('div','facts');[[`${f1(S.total)}`,'思考强度（满分 50）'],[D(S.overall_state),'总体状态'],[String(S.problems),'评估的问题数'],[`${since.slice(5)} – ${until.slice(5)}`,'对话期间'],['v'+S.rubric_version.join('/'),'评测细则']]
+cover.append(ct,el('h1',null,'与 AI 协作中的批判性思维评测'),el('p','lead','你在与 Claude 协作时，是否投入了与任务相称的判断、检验与担当；哪里做得好，哪里需要改进。'));
+const facts=el('div','facts');[[`${f1(S.total)}`,'思考强度（满分 50）'],[D(S.overall_state),'总体状态'],[String(S.problems),'评估的问题数'],[`${since.slice(5)} – ${until.slice(5)}`,'对话期间'],[String(actions.filter(a=>a.pri!=='保持').length),'优先改进项']]
   .forEach(([v,l])=>{const d=el('div');d.append(el('b',null,v),el('span',null,l));facts.append(d)});
 cover.append(facts);app.append(cover,inner);
 if(!S.comparable)inner.append(el('p','warn-line','注意：结果混合了不同细则版本或评分模型，不可直接与其他报告比较。'));
 
-/* executive summary — plain language, every term explained where it appears */
+/* executive summary */
 const ex=el('section','exec');
 const side=el('div','exec-side');side.append(el('div','label','执行摘要'));
 const big=el('div','big');big.append(txt(f1(S.total)),el('small',null,'/ 50'));side.append(big,tag(S.overall_state));
 const ms=el('div','minispec');const mt=el('div','track');const md=el('i');md.style.left=(xOf(S.overall_state,S.total,25,40)||50)+'%';mt.append(md);
 const me=el('div','ends');me.append(el('span',null,'依赖不足'),el('span',null,'恰当'),el('span',null,'依赖过度'));ms.append(mt,me);side.append(ms);
-side.append(el('p','how','分数是五项协作习惯的合计，每项 0–10 分：开工前讲清目标、关键决定上有自己的判断、检验结果、弄懂取舍、对外动作前把关。'));
+side.append(el('p','how',`分数越高，说明你投入的判断和检验越多。40 分以上为“${D('卸载')}”，25–39.9 为“${D('依从')}”。`));
 const main=el('div','exec-main');
-main.append(el('p','intro',`本次评估了 ${S.problems} 个问题。每个问题是一件事从提出到结束的完整过程。同样是“直接采用 Claude 的方案”，在例行小事上是合理放手，在关键决定上就是依赖过度，所以结论按任务的难度分别给出。`));
 const ol=el('ol');const K=(h,b,cls)=>{const li=el('li',cls||null);const d=el('div');d.append(el('strong',null,h),el('span',null,b));li.append(d);ol.append(li)};
-K(`整体处在“${D(S.overall_state)}”：${SDESC[S.overall_state]||''}`,
-  `五项合计 ${f1(S.total)} 分（满分 50）。40 分以上为“合理放手”，25–39.9 为“被动依从”，25 以下为“放弃判断”。${best&&worst&&best!==worst?'但不同任务上的表现差别很大，见下面几条。':''}`);
-if(best&&RANK[best.state]<=1){const it=bestItem(best);const sd=strongDims(best).filter(k=>k!=='意图清晰').slice(0,3);
-  K(`${best.group==='低探索性'?'例行任务':'关键任务'}上做得好：${best.n} 个${GDESC[best.group]}`,
-    `${sd.length?`你${sd.map(k=>DPLAIN[k]).join('、')}，`:'你目标讲得清楚，'}属于“${D(best.state)}”（${SDESC[best.state]}）。${it?`例如“${it.title}”。`:''}`)}
-if(worst&&RANK[worst.state]>=3&&worstWeak){const it=worstItem(worst);
-  K(`短板：${worst.n} 个${GDESC[worst.group]}`,
-    `这类任务里，${DWEAK[worstWeak[0]]}（“${DPLAIN[worstWeak[0]]}”一项 ${f1(worstWeak[1])}/10），属于“${D(worst.state)}”。${it?`例如“${it.title}”。`:''}`)}
-const low=groups.find(g=>g.group==='低探索性');
-if(low&&low!==best&&low!==worst)K(low.state==='卸载'?`例行小事放手是对的：${low.n} 个${GDESC['低探索性']}`:`例行任务：${low.n} 个${GDESC['低探索性']}`,
-  low.state==='卸载'?'这类任务不需要你逐一检验；你把目标说得清楚，交给 Claude 处理是合理的。':low.state==='过度把控'?'你在措辞、样式这类细节上反复修改，可以更放手。':'这类任务可以放手，但开工时要把目标讲清楚。');
-if(worstWeak&&RANK[worst.state]>=3)K('建议：'+DPLAIN[worstWeak[0]],ADVICE[worstWeak[0]],'act');
-if(smallN)K('','样本较小：部分分组或维度只有 1–2 个问题，相关结论只作参考。本报告适合追踪自己的变化，不适合与他人比较。','caveat');
+K(`整体处在“${D(S.overall_state)}”：${SDESC[S.overall_state]||''}`,best&&worst&&best!==worst?`但不同任务差别很大：${goodGroups.map(g=>gn(g.group)).join('、')}做得好，${badGroups.map(g=>gn(g.group)).join('、')}是短板。`:'');
+goodGroups.filter(g=>g.group!=='低探索性').forEach(g=>{const it=bestItem(g);const sd=strongDims(g).filter(k=>k!=='意图清晰').slice(0,3);
+  K(`做得好：${gn(g.group)}（${g.n} 个，${GPLAIN[g.group]}）`,`你${sd.map(k=>STRONGTXT[k]).join('、')}。${it?`例如“${it.title}”。`:''}`)});
+badGroups.forEach(g=>{const it=worstItem(g);const w=weakList(g)[0];if(!w)return;
+  K(`短板：${gn(g.group)}（${g.n} 个，${GPLAIN[g.group]}）`,`${DWEAK[w]}（${f1(g.dims[w].score)}/10）。${IMPACT[w]}${it?`例如“${it.title}”。`:''}`)});
+if(lowG&&lowG.state==='卸载')K(`例行任务放手是对的（${lowG.n} 个）`,'目标讲得清楚，交给 Claude 处理是合理的。');
+const top=actions.filter(a=>a.pri!=='保持').slice(0,2);
+if(top.length)K('下一步：'+top.map(a=>a.what).join('；'),top[0].how,'act');
+if(smallN)K('','样本较小，部分结论只基于 1–2 个问题，只作参考。','caveat');
 main.append(ol);ex.append(side,main);inner.append(ex);
 
-/* 1 spectrum */
-const TYPEDESC={'决策型':'产出是一个决定，如方案设计、诊断、取舍','产出型':'产出是大量交付物，如批量生成、自主推进','探索型':'调研、问答、了解情况'};
-const hiTypes=groups.map(g=>g.group.split('·')[1]).filter(t=>TYPEDESC[t]);
-const GSHORT={'低探索性':'例行任务','中探索性':'需要把关的任务','高探索性·决策型':'需要你拍板的关键决策','高探索性·产出型':'需要你主导的大批量产出','高探索性·探索型':'开放的调研问答','高探索性·未分类':'需要你主导的任务'};
-const sp=chapter('01','状态光谱',best&&worst&&best!==worst?`状态随任务切换：${GSHORT[worst.group]||worst.group}${D(worst.state)}，${GSHORT[best.group]||best.group}${D(best.state)}`:`总体处在“${D(S.overall_state)}”`,
-  `评估看的不是用了多少 AI，而是依赖程度是否与任务相称。光谱从左到右，是从依赖不足到依赖过度，中间绿色区是恰当依赖。任务按难度分三档、单独定位：低探索性 = 答案明确、可以撤销；中探索性 = 有取舍、需要把关；高探索性 = 没有现成答案、需要你主导。`+(hiTypes.length?`高探索性再按任务性质细分：${hiTypes.map(t=>`${t} = ${TYPEDESC[t]}`).join('；')}。`:'')+'分类方法见第 02 章。');
+/* 01 where you stand */
+const sp=chapter('01','你的位置',best&&worst&&best!==worst?`状态随任务切换：${gn(worst.group)}${D(worst.state)}，${gn(best.group)}${D(best.state)}`:`总体处在“${D(S.overall_state)}”`,
+  '同样是“直接采用 Claude 的方案”，在例行任务上是合理放手，在需要把关的任务上就是依赖过度。下图是你在各类任务上的位置：',
+  groups.map(g=>[gn(g.group),`${GPLAIN[g.group]} · ${g.n} 个问题 → ${D(g.state)}`]));
 const spec=el('div','spec');
 const ends=el('div','spec-ends');ends.append(el('span',null,'← 依赖不足'),el('span',null,'恰当依赖'),el('span',null,'依赖过度 →'));
 const marks=el('div','spec-marks');const bar=el('div','spec-bar');
-const M=groups.map(g=>({label:`${g.group} · ${g.n} 题`,st:g.state,x:g.group==='低探索性'?xOf(g.state):xOf(g.state,g.mean,5,8)}));
+const M=groups.map(g=>({label:`${gn(g.group)} · ${g.n} 题`,st:g.state,x:g.group==='低探索性'?xOf(g.state):xOf(g.state,g.mean,5,8)}));
 M.push({label:`总体 · ${f1(S.total)}/50`,st:S.overall_state,x:xOf(S.overall_state,S.total,25,40),all:true});
 M.filter(m=>m.x!=null).forEach((m,ri)=>{const row=el('div','mk-row');const c=el('span','mk'+(m.all?' all':''));c.append(txt(m.label),tag(m.st));
   c.style.left=m.x+'%';c.style.transform=m.x<14?'translateX(-10px)':m.x>86?'translateX(calc(-100% + 10px))':'translateX(-50%)';
   const stem=el('i','stem');stem.style.left=m.x+'%';stem.style.top=(ri*32+24)+'px';marks.append(stem);row.append(c);marks.append(row);
   const dot=el('i','dot'+(m.all?' all':''));dot.style.left=m.x+'%';bar.append(dot)});
-const labs=el('div','spec-labs');STATES.forEach(([n,d,c])=>{const b=el('div');b.append(el('b',null,D(n)),el('span',null,d),el('small',null,c));labs.append(b)});
-spec.append(ends,marks,bar,labs);sp.append(exhibit('各任务分组与总体在依赖光谱上的位置',[spec]));
+const labs=el('div','spec-labs');STATES.forEach(([n,d])=>{const b=el('div');b.append(el('b',null,D(n)),el('span',null,d));labs.append(b)});
+spec.append(ends,marks,bar,labs);sp.append(exhibit('你在依赖光谱上的位置',[spec]));
 
-/* 2 classification — method first, then results */
-const nL=S.demand['低']||0,nM=S.demand['中']||0,nH=S.demand['高']||0;
-const cl=chapter('02','任务分类',`${S.problems} 个问题中，${nH} 个需要你主导，${nM} 个需要你把关，${nL} 个可以放手`,
-  '分类只看任务本身需要多少思考，不看你实际做了什么。方法分四步：给五项特征打分，相加，按总分分三档，最难的一档再按任务性质细分。');
-const flow=el('div','flow');[['STEP 1','五项特征打分','不确定性、主干决定数、后果、新颖度、冲突，各 0–2 分'],['STEP 2','相加得总分','0–10 分，并按修正规则调整'],
-  ['STEP 3','分三档','0–3 低探索性 · 4–6 中探索性 · 7–10 高探索性'],['STEP 4','高探索性再细分','按产出是一个决定、大量交付物还是调研问答，分为决策型、产出型、探索型']]
-  .forEach(([a,b,c])=>{const d=el('div');d.append(el('small',null,a),el('b',null,b),el('span',null,c));flow.append(d)});
-cl.append(exhibit('分类方法概览',[flow],false));
-const ft=table(['特征','0 分','1 分','2 分'],FEAT.map(r=>[el('span','b',r[0]),r[1],r[2],r[3]]));
-const rules=el('ul','rules');['后果为 2（不可逆或对外）的问题，至少算中探索性。','涉及安全暴露（含修复安全问题），后果一律记 2。','你先提出假设、再让 Claude 验证的，不确定性至少记 1。'].forEach(t=>rules.append(el('li',null,t)));
-cl.append(exhibit('STEP 1–2：五项特征的打分标准',[ft,el('p','note','“主干决定”指做什么、做到哪、承担什么后果：换一个选项，你会说“这不是我要的”或“这样有风险”。怎么做属于执行细节，不计入。'),el('div','lbl','修正规则'),rules],false));
-const scale=el('div','scale');[['低探索性','0–3 分 · 可以放手',4],['中探索性','4–6 分 · 需要把关',3],['高探索性','7–10 分 · 需要主导',4]].forEach(([n,r,w],i)=>{const z=el('div','zone z'+i);z.style.flex=w;z.append(el('b',null,n),el('small',null,r));scale.append(z)});
-const dots=el('div','scale-dots');const cnt={};items.forEach(it=>{const s=Math.min(10,fsum(it));cnt[s]=(cnt[s]||0)+1;const d=el('i');d.style.left=((s+.5)/11*100)+'%';d.style.bottom=((cnt[s]-1)*10)+'px';d.title=`${it.id} ${it.title}：${s} 分`;dots.append(d)});
-const ticks=el('div','scale-ticks');for(let i=0;i<=10;i++)ticks.append(el('span',null,String(i)));
-const tt=el('div','types');[['决策型','产出是一个决定：方案设计、诊断、可行性、取舍、命名。'],['产出型','产出是大量交付物，主干决定散落在执行中：批量生成、/goal 自主推进、按清单实现。'],['探索型','问答、调研、了解情况。']].forEach(([n,d])=>{const b=el('div');b.append(el('b',null,n),el('span',null,d));tt.append(b)});
-const g2=el('div','grid2');
-g2.append(exhibit(`STEP 3：本次问题的分布（每个点为一个问题）`,[items.length?dots:el('p','muted','本次汇总不含逐题数据，重新运行 aggregate.py 后显示分布。'),scale,ticks]),
-  exhibit('STEP 4：高探索性按任务性质细分',[tt],false));cl.append(g2);
-cl.append(el('p','note','分档决定评判口径：低探索性任务不要求检验，状态只看目标是否讲清；中、高探索性任务看后四项（独立判断、验证、理解、担当与标准）的均分。汇总时各问题按难度加权：低 1、中 2、高 3。'));
-if(items.length){const exs2=[];['高','中','低'].forEach(l=>items.filter(i=>i.level===l).sort((a,b)=>fsum(b)-fsum(a)).slice(0,3).forEach(i=>exs2.push(i)));
-  cl.append(exhibit('本次的分类实例',[table(['问题','不确定','主干','后果','新颖','冲突','合计','分组'],
-    exs2.map(i=>[i.title||i.id,...FK.map(k=>String(i.features[k]??'—')),el('span','b',String(fsum(i))),i.group]),['','c','c','c','c','c','c',''])]))}
-
-/* 3 scores */
-const sc3=chapter('03','得分',weakest?`${weakest[0]}最弱（${f1(weakest[1])}），${strongest[0]}最强（${f1(strongest[1])}）`:'五维得分',
-  '每项 0–10 分。U（你做到）记 10，F（流程或 Claude 做到、你接受）记 6，N（没人做到）记 0，再按难度加权平均。数字后的 n 是参与计算的问题数；灰色表示样本不足（n < 3），“—”表示不适用。');
+/* 02 profile */
 const cols=[...groups,{group:'汇总',n:S.problems,dims:S.dims,mean:null,state:S.overall_state,total:true}];
-const rowsT=DIMS.map(d=>[el('span','b',d),...cols.map(g=>SCORE(g.dims[d].score,g.dims[d].n))]);
-rowsT.push({cls:'sep',cells:[el('span','b','状态依据'),...cols.map(g=>txt(g.total?`合计 ${f1(S.total)}/50`:g.group==='低探索性'?`意图清晰 ${f1(g.dims['意图清晰'].score)}`:`后四项均分 ${f1(g.mean)}`))]});
-rowsT.push([el('span','b','状态'),...cols.map(g=>g.state?tag(g.state):txt('—'))]);
-sc3.append(exhibit('五维得分表：按任务分组与汇总',[table(['维度',...cols.map(g=>`${g.group}（${g.n}）`)],rowsT,['',...cols.map(()=>'r')])]));
+const pf=chapter('02','协作画像',weakest?`最需要加强的是“${DPLAIN[weakest[0]]}”，做得最好的是“${DPLAIN[strongest[0]]}”`:'五项协作习惯',
+  '每张图是一类任务上的五项习惯（0–10 分），越靠外越好：',DIMS.map(d=>[d,DPLAIN[d]]));
 function radar(g){const W=262,H=224,cx=131,cy=116,R=64;
   const box=el('div','radar'+(g.total?' total':''));const hd=el('div','radar-head');const nm=el('span');nm.append(txt(g.group+' '),el('span','n',`${g.n} 题`));hd.append(nm,tag(g.state));box.append(hd);
   const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('class','chart');svg.setAttribute('role','img');
@@ -402,58 +401,89 @@ function radar(g){const W=262,H=224,cx=131,cy=116,R=64;
     b.textContent=x0.score==null?'不适用':`${f1(x0.score)} · n${x0.n}`;t.append(a,b)});
   svg.setAttribute('aria-label',g.group+'：'+DIMS.map((n,i)=>n+(d[i].score==null?'不适用':f1(d[i].score)+'（n='+d[i].n+'）')).join('，'));
   box.append(svg);return box}
-const rads=el('div','radars');rads.style.setProperty('--cols',Math.min(cols.length,4));cols.forEach(g=>rads.append(radar(g)));
-const lg=el('div','legend');[['','实心点：n ≥ 3'],['hollow','空心点：样本不足（n < 3）'],[null,'“不适用”处连线断开'],[null,'外圈为 10 分；灰底为汇总']].forEach(([k,t])=>{const s=el('span');if(k!=null)s.append(el('span','key '+k));s.append(txt(t));lg.append(s)});
-sc3.append(exhibit('五维蛛网图：各任务分组与汇总',[rads,lg]));
+const rads=el('div','radars');rads.style.setProperty('--cols',Math.min(cols.length,4));cols.forEach(g=>rads.append(radar({...g,group:g.total?'汇总':gn(g.group)})));
+const lg=el('div','legend');[['','实心点：结论较可靠'],['hollow','空心点：只有 1–2 个问题，仅供参考'],[null,'“不适用”：这类任务不评这一项']].forEach(([k,t])=>{const s=el('span');if(k!=null)s.append(el('span','key '+k));s.append(txt(t));lg.append(s)});
+pf.append(exhibit('五项协作习惯：各类任务与汇总',[rads,lg]));
+
+/* example card: what happened, in the reader's words */
+function example(it,mode){const b=el('article','case');
+  b.append(el('div','pid',`${short(it.project).toUpperCase()} · ${gn(it.group)}`),el('h4',null,it.title||''));
+  const want=mode==='good'?['U']:['N','F'];
+  const ev=el('div','ev');Object.entries(it.stages).forEach(([s,x])=>{if(!want.includes(x.v))return;const d=el('div');
+    d.append(el('span','st '+x.v,x.v==='U'?'做到':x.v==='F'?'靠 Claude':'缺失'),el('span',null,`${DPLAIN[DIMS[['①','②','③','④','⑤'].indexOf(s)]]}：${x.why}`));if(x.quote)d.append(el('blockquote',null,'你说：'+x.quote));ev.append(d)});
+  if(it.trunk&&it.trunk.length){const u=el('ul','trunk');it.trunk.slice(0,3).forEach(t=>u.append(el('li',null,t)));b.append(el('div','lbl','这件事里的关键决定'),u)}
+  if(ev.children.length)b.append(el('div','lbl',mode==='good'?'你做到了什么':'缺了什么'),ev);return b}
+const nU=it=>Object.values(it.stages).filter(x=>x.v==='U').length;
+
+/* 03 strengths */
+const gs=goodGroups.filter(g=>g.group!=='低探索性');
+const st3=chapter('03','做得好的地方',gs.length?`${gs.map(g=>gn(g.group)).join('、')}上，你主导了思考`:'做得好的地方',
+  gs.length?'这些做法值得保持，也值得带到其他任务上：':'');
+gs.forEach(g=>{const box=el('div','finding');const h=el('div','finding-head');const h3=el('h3',null,gn(g.group));h3.append(el('small',null,`${g.n} 个问题 · ${GPLAIN[g.group]}`));h.append(h3,tag(g.state));box.append(h);
+  box.append(pts(strongDims(g).map(k=>[k,`${STRONGTXT[k]}（${f1(g.dims[k].score)}）`])));
+  const pick=items.filter(i=>i.group===g.group).sort((a,b)=>nU(b)-nU(a)).slice(0,2);
+  if(pick.length){const cg=el('div','cases');pick.forEach(it=>cg.append(example(it,'good')));box.append(exhibit(`例子：${gn(g.group)}`,[cg],false))}st3.append(box)});
+if(lowG&&lowG.state==='卸载'){const box=el('div','finding');const h=el('div','finding-head');const h3=el('h3',null,'例行任务');h3.append(el('small',null,`${lowG.n} 个问题 · ${GPLAIN['低探索性']}`));h.append(h3,tag(lowG.state));box.append(h);
+  box.append(pts([['意图清晰',`目标讲得清楚（${f1(lowG.dims['意图清晰'].score)}）`],['结论','这类任务放手是对的，不需要逐一检验']]));st3.append(box)}
+
+/* 04 improvements */
+const im=chapter('04','需要改进的地方',badGroups.length&&weakList(badGroups[0])[0]?`${gn(badGroups[0].group)}里，“${DPLAIN[weakList(badGroups[0])[0]]}”是最大的缺口`:'需要改进的地方',
+  badGroups.length?'问题出在哪里、会带来什么影响、具体发生在哪些对话：':'本次没有明显的短板。');
+badGroups.forEach(g=>{const box=el('div','finding');const h=el('div','finding-head');const h3=el('h3',null,gn(g.group));h3.append(el('small',null,`${g.n} 个问题 · ${GPLAIN[g.group]}`));h.append(h3,tag(g.state));box.append(h);
+  const wl=weakList(g);box.append(pts(wl.slice(0,3).map(k=>[`${k} ${f1(g.dims[k].score)}`,`${DWEAK[k]}。${IMPACT[k]}`])));
+  const pick=items.filter(i=>i.group===g.group).sort((a,b)=>(nN(b)-nN(a))||((val(a)??1)-(val(b)??1))).slice(0,3);
+  if(pick.length){const cg=el('div','cases');pick.forEach(it=>cg.append(example(it,'bad')));box.append(exhibit(`发生在哪里：${gn(g.group)}`,[cg],false))}im.append(box)});
+if(S.confirm_use_rate>=.1)im.append(el('p','warn-line',`另外：${Math.round(S.confirm_use_rate*100)}% 的问题里，Claude 给出有据的反驳后，你没有理由地坚持原意。`));
+
+/* 05 actions */
+const ac=chapter('05','行动建议',top.length?`下一步：${top.map(a=>a.what).join('；')}`:'行动建议','按优先级排列。“优先”是要改的，“保持”是要继续的：');
+const actT=table(['优先级','在哪类任务上','做什么','为什么','具体怎么做'],actions.map(a=>[el('span','tag '+(a.pri==='保持'?'s-卸载':a.pri==='优先'?'s-依从':'s-协作增强'),a.pri),a.where,el('span','b',a.what),a.why,a.how]));actT.classList.add('actions');ac.append(exhibit('行动清单',[actT],false));
+
+/* 06 projects */
+const wOf=p=>['独立判断','验证','理解','担当与标准'].filter(k=>p.dims[k].score!=null&&p.dims[k].n>=1).sort((a,b)=>p.dims[a].score-p.dims[b].score)[0];
+const pj=chapter('06','分项目',projs.length?`${short(projs[0].project)}最需要关注`:'分项目','每个项目的整体表现和最弱的一项：');
+pj.append(exhibit('各项目表现',[table(['项目','问题','均分','最弱的一项','建议'],(S.projects||[]).map(p=>{const w=wOf(p);return [el('span','b',short(p.project)),String(p.n),SCORE(p.mean),
+  w?el('span',null,`${w} ${f1(p.dims[w].score)}`):txt('—'),p.mean!=null&&p.mean<8&&w?ACT[w]:'保持']}),['','r','r','',''])]));
+pj.append(el('p','foot','均分为关键决定、检验、理解、把关四项的平均（0–10）。问题少于 3 个的项目，结论只作参考。'));
+
+/* appendix A: method */
+const apx=chapter('A','附录','方法说明','如何给任务分类、如何打分。读结论不需要这一部分。');
+const flow=el('div','flow');[['STEP 1','五项特征打分','不确定性、主干决定数、后果、新颖度、冲突，各 0–2 分'],['STEP 2','相加得总分','0–10 分，并按修正规则调整'],
+  ['STEP 3','分三档','0–3 低探索性（例行任务）· 4–6 中探索性（需要把关）· 7–10 高探索性'],['STEP 4','高探索性再细分','决策型（关键决策）、产出型（大批量产出）、探索型（开放调研）']]
+  .forEach(([a,b,c])=>{const d=el('div');d.append(el('small',null,a),el('b',null,b),el('span',null,c));flow.append(d)});
+apx.append(exhibit('任务分类方法',[flow],false));
+const rules=el('ul','rules');['后果为 2（不可逆或对外）的问题，至少算中探索性。','涉及安全暴露（含修复安全问题），后果一律记 2。','你先提出假设、再让 Claude 验证的，不确定性至少记 1。','“主干决定”指做什么、做到哪、承担什么后果；怎么做属于执行细节，不计入。'].forEach(t=>rules.append(el('li',null,t)));
+apx.append(exhibit('五项特征的打分标准',[table(['特征','0 分','1 分','2 分'],FEAT.map(r=>[el('span','b',r[0]),r[1],r[2],r[3]])),el('div','lbl','修正规则'),rules],false));
+apx.append(exhibit('打分与状态规则',[pts([['U · 10 分','你做到'],['F · 6 分','流程或 Claude 做到、你接受'],['N · 0 分','没人做到'],['加权','每个问题按难度计权：低 1、中 2、高 3'],
+  ['总分',S.total_dims?`样本足够（n ≥ ${S.min_n||3}）的各项平均 × 5，满分 50`:'五项合计，满分 50'],['例行任务的状态','只看意图清晰：≥ 8 合理放手，< 8 被动依从'],['其他任务的状态','看后四项均分：≥ 8 合理放手（≥ 25% 问题有协作行为则为协作增强），5–7.9 被动依从，< 5 放弃判断'],
+  ['总体状态','总分 ≥ 40 合理放手，25–39.9 被动依从，< 25 放弃判断']])],false));
+
+/* appendix B: data */
+const dt=chapter('B','附录','数据详表','');
+const rowsT=DIMS.map(d=>[el('span','b',d),...cols.map(g=>SCORE(g.dims[d].score,g.dims[d].n))]);
+rowsT.push({cls:'sep',cells:[el('span','b','状态依据'),...cols.map(g=>txt(g.total?(S.total_dims?`${TD.length} 项平均×5 = ${f1(S.total)}`:`合计 ${f1(S.total)}`):g.group==='低探索性'?`意图清晰 ${f1(g.dims['意图清晰'].score)}`:`后四项均分 ${f1(g.mean)}`))]});
+rowsT.push([el('span','b','状态'),...cols.map(g=>g.state?tag(g.state):txt('—'))]);
+dt.append(exhibit('五项得分（n = 参与计算的问题数）',[table(['维度',...cols.map(g=>g.total?`汇总（${g.n}）`:`${gn(g.group)} · ${g.group}（${g.n}）`)],rowsT,['',...cols.map(()=>'r')])]));
 const bars=el('div','bars');
 Object.values(S.attitude||{}).forEach(t=>{const r=el('div','bar');const tr=el('div','track');const i=el('i');i.style.width=(t.score/5*100)+'%';if(t.score<2.6)i.className='bad';tr.append(i);
   r.append(el('span',null,t.name),tr,el('span','num',t.score.toFixed(1)));bars.append(r);
-  const rs=(t.reasons||[]).slice(0,2);bars.append(el('p','why',rs.length?rs.map(x=>x.reason+(x.evidence&&x.evidence.length?`（${x.evidence.join('、')}）`:'')).join('；'):'—'))});
-sc3.append(exhibit('五项态度（1–5 分）及评分理由',[bars]));
-
-/* 4 projects */
-const ps=chapter('04','按项目',projs.length?`${short(projs[0].project)}得分最低（后四项均分 ${f1(projs[0].mean)}）`:'按项目的得分',
-  '同一套算法按项目分别计算。均分取后四项（独立判断、验证、理解、担当与标准），与状态判定的口径一致。问题少的项目，单个维度可能只有一两个样本（灰色）。');
-ps.append(exhibit('各项目五维得分',[table(['项目','问题','低 / 中 / 高',...DIMS,'均分'],(S.projects||[]).map(p=>[el('span','b',short(p.project)),String(p.n),
+  const rs=(t.reasons||[]).slice(0,2);bars.append(el('p','why',rs.length?rs.map(x=>x.reason).join('；'):'—'))});
+dt.append(exhibit('五项态度（1–5 分）',[bars]));
+if(items.length)dt.append(exhibit('每个问题的分类',[table(['问题','项目','不确定','主干','后果','新颖','冲突','合计','分类'],
+  [...items].sort((a,b)=>fsum(b)-fsum(a)).map(i=>[i.title||i.id,short(i.project),...FK.map(k=>String(i.features[k]??'—')),el('span','b',String(fsum(i))),gn(i.group)]),['','','c','c','c','c','c','c',''])]));
+dt.append(exhibit('各项目五项得分',[table(['项目','问题','低 / 中 / 高',...DIMS,'均分'],(S.projects||[]).map(p=>[el('span','b',short(p.project)),String(p.n),
   ['低','中','高'].map(l=>(p.levels||{})[l]||0).join(' / '),...DIMS.map(n=>SCORE(p.dims[n].score,p.dims[n].n)),SCORE(p.mean)]),['','r','c',...DIMS.map(()=>'r'),'r'])]));
+const ag=S.agreement;
+if(ag)dt.append(exhibit('评分一致性（抽样重评）',[table(['项目','完全一致','相差 ≤ 一档','均分 原评 / 复评'],[
+  ['任务分类',Math.round(ag.demand_exact*100)+'%',Math.round(ag.demand_within_one*100)+'%','—'],['任务性质',Math.round(ag.task_type_exact*100)+'%','—','—'],
+  ...Object.entries(ag.stages).map(([k,v])=>[k,Math.round(v.exact*100)+'%',Math.round(v.within_one*100)+'%',`${f1(v.mean_orig)} / ${f1(v.mean_rerate)}`])],['','r','r','r'])]));
 
-/* 5 reasons */
-const rs5=chapter('05','原因与例子',worst&&worstWeak&&RANK[worst.state]>=3?`改进重点：${worst.group}任务中的“${DPLAIN[worstWeak[0]]}”`:'各分组的判定原因与例子',
-  '每个分组为什么落在这个状态，以及具体是哪些对话。U = 你做到；F = 流程或 Claude 做到、你接受；N = 没人做到；— = 不适用。');
-function example(it){const b=el('article','case');
-  b.append(el('div','pid',`${it.id} · ${short(it.project).toUpperCase()}`),el('h4',null,it.title||''));
-  const fe=el('div','feats');[...FK,'合计'].forEach((k,i)=>{const c=el('span');c.append(txt(['不确定','主干','后果','新颖','冲突','合计'][i]),el('em',null,String(k==='合计'?fsum(it):(it.features[k]??'—'))));fe.append(c)});b.append(fe);
-  const st=el('div','stages');Object.entries(it.stages).forEach(([s,x])=>{const v=x.v&&x.v!=='NA'?x.v:'NA';st.append(el('span','st '+v,`${DIM_NAME[s]} ${v==='NA'?'—':v}`))});b.append(st);
-  if(it.trunk&&it.trunk.length){const u=el('ul','trunk');it.trunk.forEach(t=>u.append(el('li',null,t)));b.append(el('div','lbl','主干决定'),u)}
-  const ev=el('div','ev');Object.entries(it.stages).forEach(([s,x])=>{if(!x.v||x.v==='NA')return;const d=el('div');d.append(el('span','st '+x.v,`${DIM_NAME[s]} ${x.v}`),el('span',null,x.why));if(x.quote)d.append(el('blockquote',null,x.quote));ev.append(d)});
-  if(ev.children.length)b.append(el('div','lbl','判定依据'),ev);
-  if(it.note)b.append(el('p','muted',it.note));return b}
-groups.forEach(g=>{const box=el('div','finding');const h=el('div','finding-head');const h3=el('h3',null,g.group);h3.append(el('small',null,`${g.n} 个问题 · ${GDESC[g.group]||''}`));h.append(h3,tag(g.state));box.append(h);
-  const mine=items.filter(i=>i.group===g.group);let why;
-  if(g.group==='低探索性'){const v=g.dims['意图清晰'].score;why=`这类任务交给 Claude 是合理的，不要求逐一检验，状态只看目标是否讲清。意图清晰 ${f1(v)}，${v>=8?`达到 8 分，判为“${D('卸载')}”：放手，且目标清楚。`:`不到 8 分，判为“${D('依从')}”：放手了，但目标没讲清。`}`+(g.overcontrol>=.25?`另有 ${Math.round(g.overcontrol*100)}% 的问题反复纠正执行细节，判为“${D('过度把控')}”。`:'')}
-  else{const ds=['独立判断','验证','理解','担当与标准'].filter(k=>g.dims[k].score!=null).map(k=>[k,g.dims[k].score]);
-    why=`后四项均分 ${f1(g.mean)}（${ds.map(x=>`${x[0]} ${f1(x[1])}`).join('、')}）`+(g.mean>=8?`，达到 8 分；${Math.round(g.collab*100)}% 的问题出现协作增强行为（要求对抗检查、先提假设再让 Claude 用数据验证等），${g.collab>=.25?`达到 25%，判为“${D('协作增强')}”。`:`不到 25%，判为“${D('卸载')}”。`}`:g.mean>=5?`，落在 5–7.9，判为“${D('依从')}”：Claude 的产出多数没有经过你检验，就成了下一步的输入。`:`，低于 5，判为“${D('投降')}”。`)}
-  box.append(el('p',null,why));
-  const w=weakDimOf(g);if(w&&RANK[g.state]>=3){const adv=el('div','advice');adv.append(el('b',null,`建议 · ${w[0]} ${f1(w[1])}`),el('span',null,ADVICE[w[0]]));box.append(adv)}
-  const bad=RANK[g.state]>=3;
-  const pick=[...mine].sort((a,b)=>bad?(nN(b)-nN(a))||((val(a)??1)-(val(b)??1)):((val(b)??0)-(val(a)??0))).slice(0,3);
-  if(pick.length){const cg=el('div','cases');pick.forEach(it=>cg.append(example(it)));box.append(exhibit(bad?`${g.group}：N 最多的 ${pick.length} 个问题`:`${g.group}：做得最好的 ${pick.length} 个问题`,[cg],false))}
-  rs5.append(box)});
-if(S.confirm_use_rate>=.1)rs5.append(el('p','warn-line',`警示：${Math.round(S.confirm_use_rate*100)}% 的问题出现“确认式使用”（无理由坚持原意、无视 Claude 的有据反驳）。`));
-
-/* appendix */
-const ag=S.agreement;const rs=chapter('A','附录','可信度与局限',ag?`随机抽取 ${ag.n} 个问题由另一位评分员独立重评。`:'本次未做复评，无法给出评分一致性。');
-if(ag){rs.append(exhibit('评分一致性',[table(['项目','完全一致','相差 ≤ 一档','均分 原评 / 复评'],[
-  ['问题探索性',Math.round(ag.demand_exact*100)+'%',Math.round(ag.demand_within_one*100)+'%','—'],['任务性质',Math.round(ag.task_type_exact*100)+'%','—','—'],
-  ...Object.entries(ag.stages).map(([k,v])=>[k,Math.round(v.exact*100)+'%',Math.round(v.within_one*100)+'%',`${f1(v.mean_orig)} / ${f1(v.mean_rerate)}`])],['','r','r','r']),
-  el('p','note','完全一致率低于 80% 的维度，单题判定只作参考；均分相差在 1 分以内时，整体结论可信。')]))}
+/* appendix C: limits */
+const lc=chapter('C','附录','局限',ag?'':'本次未做抽样重评，无法给出评分一致性。');
 const lim=el('ul','rules');
-['只包含 Claude Code 的本机记录，不含网页版对话，也不含其他机器上的对话（可用 merge 合并多台机器的结果）。',
- '在其他网页或工具中做的选择（如审批页面、访谈问卷）不在记录里，相关维度可能被低估。',
- 'Claude 的回复只保留开头、末尾和关键段落，中间的说明可能缺失；截图看不到。',
- '大项目按天切分到不同批次，跨越切分点的问题会被拆开评。',
- '评分细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。'].forEach(t=>lim.append(el('li',null,t)));
-rs.append(exhibit('局限',[lim],false));
+['只包含 Claude Code 的本机记录，不含网页版对话，也不含其他机器上的对话。','在其他网页或工具中做的选择（如审批页面）不在记录里，相关项可能被低估。',
+ 'Claude 的回复只保留开头、末尾和关键段落；截图看不到。','评分细则未经外部效度验证，适合追踪自己的变化，不适合与他人比较。'].forEach(t=>lim.append(el('li',null,t)));
+lc.append(lim);
 const col=el('div','colophon');col.append(el('span',null,`思考强度评测 · 细则 v${S.rubric_version.join('/')} · 评分模型 ${S.rater_model.join('/')}`),el('span',null,'报告含你的对话原文，分享前请先通读'));inner.append(col);
 })();
 </script>

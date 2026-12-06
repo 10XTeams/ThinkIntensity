@@ -14,7 +14,8 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-RUBRIC_VERSION = '4.4'
+RUBRIC_VERSION = '4.5'
+MIN_N = 3  # a dimension needs at least this many problems to count toward the total
 W = {'低': 1, '中': 2, '高': 3}
 V = {'U': 1.0, 'F': 0.6, 'N': 0.0}
 ST = ['①', '②', '③', '④', '⑤']
@@ -152,7 +153,9 @@ def main():
         raise SystemExit('no results found')
 
     D = dims(problems)
-    total = round(sum(v['score'] for v in D.values() if v['score'] is not None), 1)
+    counted = [k for k, v in D.items() if v['score'] is not None and v['n'] >= MIN_N]
+    # total out of 50 = mean of the dimensions with enough evidence, times 5
+    total = round(sum(D[k]['score'] for k in counted) / len(counted) * 5, 1) if counted else 0.0
     groups = defaultdict(list)
     for p in problems:
         groups[group_of(p)].append(p)
@@ -192,7 +195,7 @@ def main():
         'scope': [json.loads(Path(m).read_text()) | {'projects': None} for m in a.manifest],
         'problems': len(problems), 'demand': dict(Counter(p['demand']['level'] for p in problems)),
         'task_type': dict(Counter(p.get('task_type') for p in problems)),
-        'dims': D, 'total': total, 'overall_state': '卸载' if total >= 40 else '依从' if total >= 25 else '投降',
+        'dims': D, 'total': total, 'total_dims': counted, 'min_n': MIN_N, 'overall_state': '卸载' if total >= 40 else '依从' if total >= 25 else '投降',
         'groups': G, 'attitude': T, 'projects': P,
         'confirm_use_rate': round(sum(flag(p, 'confirm_use') for p in problems) / len(problems), 3),
         'cases': {'strong': [case(p) for p in strong], 'weak': [case(p) for p in weak]},
