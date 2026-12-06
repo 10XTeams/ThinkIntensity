@@ -11,6 +11,7 @@ Usage: aggregate.py --results DIR [--results DIR2 …] --out summary.json
 """
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -136,7 +137,7 @@ def main():
     a = ap.parse_args()
 
     problems, att = [], defaultdict(list)
-    meta = {'rubric': set(), 'model': set()}
+    meta = {'rubric': set(), 'model': set(), 'lang': set()}
     for d in a.results:
         for rf in sorted(Path(d).glob('b*.result.json')):
             r = json.loads(rf.read_text())
@@ -149,6 +150,7 @@ def main():
                     att[k].append((v['score'], len(r['problems']), v.get('reason', ''), v.get('evidence', [])))
             meta['rubric'].add(r.get('rubric_version', '?'))
             meta['model'].add(r.get('rater_model', '?'))
+            meta['lang'].add(r.get('lang') or 'zh')      # results from before the lang field were written in Chinese
     if not problems:
         raise SystemExit('no results found')
 
@@ -192,6 +194,7 @@ def main():
     summary = {
         'rubric_version': sorted(meta['rubric']), 'rater_model': sorted(meta['model']),
         'comparable': len(meta['rubric']) == 1 and len(meta['model']) == 1,
+        'lang': sorted(meta['lang'])[0] if len(meta['lang']) == 1 else None, 'text_langs': sorted(meta['lang']),
         'scope': [json.loads(Path(m).read_text()) | {'projects': None} for m in a.manifest],
         'problems': len(problems), 'demand': dict(Counter(p['demand']['level'] for p in problems)),
         'task_type': dict(Counter(p.get('task_type') for p in problems)),
@@ -201,12 +204,12 @@ def main():
         'cases': {'strong': [case(p) for p in strong], 'weak': [case(p) for p in weak]},
         'items': [item(p) for p in problems],
         'unclosed': [{'id': p['id'], 'title': p.get('title')} for p in problems
-                     if p['stages']['⑤'].get('v') == 'N' and '放弃' in p['stages']['⑤'].get('why', '')][:10],
+                     if p['stages']['⑤'].get('v') == 'N' and re.search(r'放弃|abandon|gave up|give up', p['stages']['⑤'].get('why', ''), re.I)][:10],
     }
     if a.rerate:
         summary['agreement'] = agreement(problems, json.loads(Path(a.rerate).read_text())['problems'])
     Path(a.out).write_text(json.dumps(summary, ensure_ascii=False, indent=1))
-    print(f'{len(problems)} problems · total {total}/50 · state {summary["overall_state"]}')
+    print(f'{len(problems)} problems · total {total}/50 · state {summary["overall_state"]} · text lang {"/".join(sorted(meta["lang"]))}')
     for g in G:
         print(f"  {g['group']}: n={g['n']} mean={g['mean']} collab={g['collab']} -> {g['state']}")
     if summary.get('agreement'):

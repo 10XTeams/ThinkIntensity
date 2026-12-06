@@ -65,6 +65,35 @@ def text_of(content):
     return ' '.join(b.get('text', '') for b in content or [] if isinstance(b, dict) and b.get('type') == 'text')
 
 
+# Language of what the user typed, decided per turn and counted per session, so the report can
+# default to the user's main language. Code, paths, URLs and IDE markers are ignored.
+STOP = {'en': 'the and is are to of it this that with for please what how can you not do we',
+        'es': 'el la que de y los las para con por una es como no lo del se',
+        'fr': 'le la les et est pour une des que avec pas dans ce il je du',
+        'de': 'der die das und ist nicht mit ein eine zu für auf ich es den sie',
+        'pt': 'o a que de e para com não uma os é do da em um se'}
+STOP = {k: set(v.split()) for k, v in STOP.items()}
+
+
+def turn_lang(text):
+    t = re.sub(r'```.*?```|`[^`\n]*`|https?://\S+|[~.]?/[\w./-]+|\[IDE [^\]]*\]', ' ', text, flags=re.S)
+    han = len(re.findall(r'[\u4e00-\u9fff]', t))
+    kana = len(re.findall(r'[\u3040-\u30ff]', t))
+    hangul = len(re.findall(r'[\uac00-\ud7af]', t))
+    words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ']+", t)]
+    if kana >= 3 and kana * 4 >= han:
+        return 'ja'
+    if hangul >= 3 and hangul >= han:
+        return 'ko'
+    if han >= 2 and han * 2 >= len(words):      # Chinese with English technical terms is still Chinese
+        return 'zh'
+    if len(words) >= 3:
+        hits = {k: sum(w in v for w in words) for k, v in STOP.items()}
+        best = max(hits, key=hits.get)
+        return best if hits[best] > hits['en'] else 'en'
+    return None                                  # too short to tell ("ok", "y")
+
+
 def strip_ide(c):
     """Replace IDE-attached blocks with a short marker: the user did not type them, but which file
     they had open or selected is a useful signal."""
@@ -103,14 +132,14 @@ def wanted(ep, only, skip):
 
 def extract_session(path, since, until, only, skip):
     """Returns (turns, entrypoint); turns is None when the session is skipped."""
-    turns, cur, askids = [], None, set()
+    turns, cur, askids, langs = [], None, set(), {}
     with open(path, errors='ignore') as fh:
         lines = fh.readlines()
     ep = session_entrypoint(lines)
     if not wanted(ep, only, skip):
-        return None, ep
+        return None, (ep, {})
     if any(SELF_MARK.search(l) for l in lines):
-        return None, ep                               # an earlier evaluation run: never rate it
+        return None, (ep, {})                        # an earlier evaluation run: never rate it
     sid = Path(path).stem[:8]
     for line in lines:
         try:
@@ -155,6 +184,9 @@ def extract_session(path, since, until, only, skip):
                 c = c + '\n' + ' '.join(marks)
             cur = {'session': sid, 'ts': d['timestamp'][:16], 'user': c[:3000], '_texts': []}
             turns.append(cur)
+            lg = turn_lang(c)
+            if lg:
+                langs[lg] = langs.get(lg, 0) + 1
         elif d.get('type') == 'assistant' and cur:
             for b in d.get('message', {}).get('content') or []:
                 if not isinstance(b, dict):
@@ -174,7 +206,7 @@ def extract_session(path, since, until, only, skip):
                         cur.setdefault('actions', []).append('bash: ' + i['command'][:140])
                     elif n in ('Agent', 'Task'):
                         cur.setdefault('actions', []).append('subagent: ' + str(i.get('description', ''))[:60])
-    return turns, ep
+    return turns, (ep, langs)
 
 
 def finish(turns):
@@ -200,6 +232,20 @@ def finish(turns):
             b['revises_prev'] = ('重复' if a['user'].strip() == b['user'].strip()
                                  else '补充' if len(b['user']) - len(a['user']) > 12 else '纠正')
     return turns
+
+
+def main_lang(projects):
+    """Share of turns per language over the given projects; 'primary' is the report default."""
+    n = {}
+    for p in projects.values():
+        for s in p['sessions'].values():
+            for k, v in s.get('langs', {}).items():
+                n[k] = n.get(k, 0) + v
+    tot = sum(n.values())
+    if not tot:
+        return {'primary': 'en', 'shares': {}}
+    shares = {k: round(v / tot, 2) for k, v in sorted(n.items(), key=lambda x: -x[1]) if v / tot >= .005}
+    return {'primary': next(iter(shares)), 'shares': shares}
 
 
 def main():
@@ -231,7 +277,7 @@ def main():
     manifest = {'since': since.date().isoformat(), 'until': (until - timedelta(seconds=1)).date().isoformat(),
                 'projects': {}, 'created': now.isoformat(timespec='seconds'),
                 'entrypoint_filter': {'only': sorted(only), 'skip': skip}, 'excluded_sessions': {}}
-    session_ep = {}
+    session_ep, session_lang = {}, {}
     for pdir in sorted(p for p in root.iterdir() if p.is_dir()):
         if is_scratch(pdir.name):
             continue
@@ -244,12 +290,13 @@ def main():
         for f in glob.glob(str(pdir / '*.jsonl')):
             if os.path.getmtime(f) < since.timestamp():
                 continue
-            got, ep = extract_session(f, since, until, only, skip)
+            got, (ep, langs) = extract_session(f, since, until, only, skip)
             if got is None and not wanted(ep, only, skip):
                 manifest['excluded_sessions'][ep] = manifest['excluded_sessions'].get(ep, 0) + 1
             if got:
                 turns.extend(got)
                 session_ep[got[0]['session']] = ep
+                session_lang[got[0]['session']] = langs
         if not turns:
             continue
         turns.sort(key=lambda t: t['ts'])
@@ -264,7 +311,8 @@ def main():
         for t in turns:
             s = sessions.setdefault(t['session'], {'first': t['ts'], 'last': t['ts'], 'turns': 0, 'chars': 0,
                                                    'title': re.sub(r'\s+', ' ', t['user'])[:60],
-                                                   'entrypoint': session_ep.get(t['session'], 'cli')})
+                                                   'entrypoint': session_ep.get(t['session'], 'cli'),
+                                                   'langs': session_lang.get(t['session'], {})})
             s['last'] = t['ts']; s['turns'] += 1; s['chars'] += len(json.dumps(t, ensure_ascii=False))
         manifest['projects'][name] = {'file': fname, 'turns': len(turns),
                                       'chars': sum(s['chars'] for s in sessions.values()),
@@ -277,10 +325,11 @@ def main():
         for s in p['sessions'].values():
             by_ep[s['entrypoint']] = by_ep.get(s['entrypoint'], 0) + s['turns']
     manifest['turns_by_entrypoint'] = by_ep
+    manifest['lang'] = main_lang(manifest['projects'])
     manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
     print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens',
-                                               'turns_by_entrypoint', 'excluded_sessions')}, ensure_ascii=False))
+                                               'turns_by_entrypoint', 'excluded_sessions', 'lang')}, ensure_ascii=False))
     for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
         print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
 

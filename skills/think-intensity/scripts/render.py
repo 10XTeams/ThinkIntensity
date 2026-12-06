@@ -2,11 +2,17 @@
 """Render summary.json into a self-contained HTML report, optionally a PDF.
 
 Usage: render.py --summary summary.json --out report.html [--pdf report.pdf]
+                 [--lang zh|en|<code>] [--i18n pack.json]
+The report language is --lang, else summary.json's "lang", else zh. Packs live in
+assets/i18n/<code>.json; for another language pass a translated copy of en.json with
+--i18n (keys and {placeholders} unchanged). Missing keys fall back to English.
 The PDF uses a local Chrome/Chromium/Edge in headless mode; if none is found the
 HTML is still written and the script says so.
 """
 import argparse
 import json
+import re
+import sys
 import platform
 import shutil
 import subprocess
@@ -14,6 +20,42 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE.parent / 'assets' / 'report.html'
+I18N = HERE.parent / 'assets' / 'i18n'
+PH = re.compile(r'\{(\w+)\}')
+
+
+def merge(base, over, path, problems):
+    """Overlay a pack on the English one; report keys whose placeholders differ."""
+    if isinstance(base, dict):
+        over = over if isinstance(over, dict) else {}
+        for k in over:
+            if k not in base:
+                problems.append(f'unknown key {path}{k}')
+        return {k: merge(v, over.get(k, v), f'{path}{k}.', problems) for k, v in base.items()}
+    if isinstance(base, list):
+        if not isinstance(over, list) or len(over) != len(base):
+            problems.append(f'{path[:-1]}: expected a list of {len(base)}')
+            return base
+        return [merge(b, o, f'{path}{i}.', problems) for i, (b, o) in enumerate(zip(base, over))]
+    if not isinstance(over, str):
+        problems.append(f'{path[:-1]}: expected text')
+        return base
+    if set(PH.findall(base)) != set(PH.findall(over)):
+        problems.append(f'{path[:-1]}: placeholders {sorted(set(PH.findall(base)))} expected')
+        return base
+    return over
+
+
+def load_pack(lang, path):
+    en = json.loads((I18N / 'en.json').read_text())
+    src = Path(path) if path else I18N / f'{lang}.json'
+    if not src.exists():
+        sys.exit(f'No language pack for "{lang}": translate {I18N / "en.json"} and pass it with --i18n')
+    problems = []
+    pack = merge(en, json.loads(src.read_text()), '', problems)
+    for m in problems:
+        print('i18n:', m)
+    return pack
 
 
 def find_browser():
@@ -38,10 +80,19 @@ def main():
     ap.add_argument('--summary', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--pdf')
+    ap.add_argument('--lang', help='report language code [summary lang, else zh]')
+    ap.add_argument('--i18n', help='language pack to use instead of assets/i18n/<lang>.json')
     a = ap.parse_args()
     data = json.loads(Path(a.summary).read_text())
-    payload = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')
-    html = TEMPLATE.read_text().replace('__SUMMARY__', payload)
+    lang = a.lang or data.get('lang') or 'zh'
+    pack = load_pack(lang, a.i18n)
+    esc = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
+    html = (TEMPLATE.read_text().replace('__HTML_LANG__', pack['meta']['html_lang'])
+            .replace('__TITLE__', pack['meta']['title'].replace('<', '&lt;'))
+            .replace('__I18N__', esc(pack)).replace('__SUMMARY__', esc(data)))
+    text_lang = data.get('lang')
+    if text_lang and text_lang != lang:
+        print(f'Note: labels are in {lang}, but titles and reasons were written by the raters in {text_lang}.')
     out = Path(a.out).resolve()
     out.write_text(html)
     print(f'HTML: {out}')

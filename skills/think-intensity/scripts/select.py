@@ -41,6 +41,20 @@ def nums(s, n):
     return out
 
 
+def main_lang(projects):
+    """Same as extract.py: share of turns per language; 'primary' is the report default."""
+    n = {}
+    for p in projects.values():
+        for s in p.get('sessions', {}).values():
+            for k, v in s.get('langs', {}).items():
+                n[k] = n.get(k, 0) + v
+    tot = sum(n.values())
+    if not tot:
+        return {'primary': 'en', 'shares': {}}
+    shares = {k: round(v / tot, 2) for k, v in sorted(n.items(), key=lambda x: -x[1]) if v / tot >= .005}
+    return {'primary': next(iter(shares)), 'shares': shares}
+
+
 def show_projects(items, only=None):
     print(f"{'#':>3}  {'turns':>5}  {'chars':>7}  {'convs':>5}  last        project")
     for i, (name, p) in enumerate(items, 1):
@@ -80,7 +94,9 @@ def main():
     if a.show:
         show_sessions(items, nums(a.show, n)); return
     if not (a.keep or a.drop or a.keep_sessions or a.drop_sessions):
-        show_projects(items); return
+        show_projects(items)
+        print('lang:', json.dumps(main_lang(manifest['projects'])))
+        return
 
     keep = nums(a.keep or 'all', n) - nums(a.drop, n)
     ksess = {x.strip() for x in (a.keep_sessions or '').split(',') if x.strip()}
@@ -114,9 +130,10 @@ def main():
     out['total_turns'] = sum(p['turns'] for p in out['projects'].values())
     out['total_chars'] = sum(p['chars'] for p in out['projects'].values())
     out['est_tokens'] = int(out['total_chars'] * 1.15)
+    out['lang'] = main_lang(out['projects'])
     out['selection'] = {k: v for k, v in vars(a).items() if k in ('keep', 'drop', 'keep_sessions', 'drop_sessions') and v}
     (d / 'manifest.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
-    print(json.dumps({k: out[k] for k in ('total_turns', 'total_chars', 'est_tokens')}))
+    print(json.dumps({k: out[k] for k in ('total_turns', 'total_chars', 'est_tokens', 'lang')}))
     show_projects(items, out['projects'])        # same numbers as the full list
 
 

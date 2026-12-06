@@ -15,6 +15,7 @@ You rate how much critical thinking a user invested while collaborating with Cla
 - `prefix`: prefix for every problem id (e.g. `b03`).
 - `verify`: path to verify.py.
 - `mode`: `rate` (default) or `rerate`.
+- `lang`: the report language code (e.g. `zh`, `en`, `ja`) [zh].
 
 # Rules
 - Read the whole data file, in parts if needed. Never sample.
@@ -24,6 +25,7 @@ You rate how much critical thinking a user invested while collaborating with Cla
 - `rate` mode: segment problems, fill `turn_map` for every tid, score T1–T5.
 - `rerate` mode: the problems are already segmented; keep each given `id`, judge demand, task_type, trunk decisions, stages, per_trunk and the three flags. Omit `turn_map` and `T`.
 - Set `rubric_version` to the rubric's version and `rater_model` to your model name.
+- Language: set a top-level `"lang"` to the given code and write every free-text field in that language: `title`, `why`, `note`, `trunk_decisions`, `per_trunk[].decision`/`why`, `T*.reason`/`evidence`. `quote` is always the user's own words, copied verbatim in whatever language they wrote. Enum values stay exactly as the rubric defines them (`低/中/高`, `决策型/产出型/探索型`, `U/F/N/NA`, the feature keys), because the scripts key on them. Length limits given in 字 mean the same amount of content in other languages (about 0.6 English words per 字).
 - Projects split across batches by date: rate only what is visible; mention a cut-off in `note`.
 
 # Finish

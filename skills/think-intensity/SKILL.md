@@ -14,6 +14,7 @@ Parse from the user's request (defaults in brackets). Which projects and convers
 - period: `--days N` [30], or `--since/--until`
 - scope: `--include REGEX` / `--exclude REGEX` on project names [all projects]
 - mode: `full` [default] | `sample` (quick re-test: `--max-turns-per-project 40`) | `merge` (combine existing runs)
+- report language: `--lang CODE` if the user names one ("用英文出报告", "in Japanese") [the user's main language, confirmed in Step 1b]
 - `--pdf` to also export a PDF
 - `--no-rerate` to skip the reliability check
 
@@ -39,6 +40,8 @@ python3 -I $SK/scripts/select.py --data $RUN/data --keep <nums|all> [--drop <num
 ```
 The numbers always refer to the full list; the original data stays in `$RUN/data/full/`, so a new choice can be applied again. Show the resulting table and est_tokens. Each full run of ~1.3M characters cost about 1.6M tokens in practice, plus ~0.2M for the re-rating. **Ask the user to confirm before rating** when est_tokens is above 300,000; offer `sample` mode or a smaller selection as cheaper alternatives. In `sample` mode, rerun Step 1 with `--max-turns-per-project` and repeat the selection.
 
+**Report language (before rating, because the raters write titles and reasons in it).** `select.py` prints `lang` for the chosen conversations: `primary` (the language most of the user's turns are written in) and `shares`. If the user already named a language, use it and just state it. Otherwise ask with AskUserQuestion: first option the detected primary language, marked "(Recommended)" with its share (e.g. "中文 (92% of your messages)"); then the next language in `shares`, or English/中文 if there is none; the user can type any other language under "Other". Ask this in the user's own language, and in the same AskUserQuestion call as the token confirmation when that is needed. Record the result as a short code `LANG` (`zh`, `en`, `ja`, `ko`, `fr`, `de`, `es`, `pt`, …).
+
 ## Step 2 — Batch
 ```
 python3 -I $SK/scripts/batch.py --data $RUN/data --out $RUN/batches --target-chars 180000
@@ -54,6 +57,7 @@ data: $RUN/batches/bNN.json
 out: $RUN/results/bNN.result.json
 prefix: bNN
 verify: $SK/scripts/verify.py
+lang: $LANG
 ```
 Create `$RUN/results` first. When an agent finishes, run `verify.py` on its result yourself; if it fails, send the errors back to that agent (SendMessage) instead of starting a new one. Report progress to the user in one line as batches finish.
 
@@ -62,13 +66,15 @@ Unless `--no-rerate`:
 ```
 python3 -I $SK/scripts/sample.py --batches $RUN/batches --results $RUN/results --out $RUN/sample.json --per-batch 5
 ```
-Dispatch one more `think-intensity:ti-rater` with `mode: rerate`, `data: $RUN/sample.json`, `out: $RUN/rerate.result.json`, `prefix: rr`. It must not read `$RUN/results`.
+Dispatch one more `think-intensity:ti-rater` with `mode: rerate`, `lang: $LANG`, `data: $RUN/sample.json`, `out: $RUN/rerate.result.json`, `prefix: rr`. It must not read `$RUN/results`.
 
 ## Step 5 — Aggregate and render
 ```
 python3 -I $SK/scripts/aggregate.py --results $RUN/results --manifest $RUN/data/manifest.json [--rerate $RUN/rerate.result.json] --out $RUN/summary.json
-python3 -I $SK/scripts/render.py --summary $RUN/summary.json --out $RUN/report.html [--pdf $RUN/report.pdf]
+python3 -I $SK/scripts/render.py --summary $RUN/summary.json --out $RUN/report.html --lang $LANG [--pdf $RUN/report.pdf]
 ```
+Language packs live in `$SK/assets/i18n/` (`zh.json`, `en.json`). For any other language, translate `$SK/assets/i18n/en.json` yourself into `$RUN/i18n.$LANG.json`: same keys, same `{placeholders}`, same list lengths, only the values translated; set `meta.code`, `meta.name`, `meta.html_lang` and the separators (`list_sep`, `semi`, `colon`, `comma`) for that language. Keep labels as short as the English ones (radar labels use `dim_short`). Then add `--i18n $RUN/i18n.$LANG.json`; render.py prints any key it had to fall back to English, so fix those and render again.
+To re-render an existing run in another language later, only `--lang` changes the labels; titles and reasons stay in the language the raters wrote (render.py says so). A full switch needs re-rating.
 Open the HTML for the user (`open` on macOS, `xdg-open` on Linux, `start` on Windows). The report has an 「导出 PDF」 button (top right) that prints with the same layout; `--pdf` produces the identical file headlessly.
 
 ## Merge mode (several machines)
@@ -80,6 +86,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's Claude Code transcripts only (terminal, IDE extensions and the Desktop Code tab; not claude.ai chats).
+Tell the user, briefly and in their language: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's Claude Code transcripts only (terminal, IDE extensions and the Desktop Code tab; not claude.ai chats).
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.
