@@ -39,6 +39,8 @@ h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.35}
 .facts>div{padding:14px 12px 0 0;display:grid;gap:0}
 .facts b{white-space:nowrap;font-family:var(--f-num);font-size:21px;font-weight:500;letter-spacing:.01em}
 .facts span{font-size:11.5px;opacity:.6}
+/* Traditional Chinese: TC fonts so characters take their Traditional forms */
+html:lang(zh-Hant){--f-serif:"Noto Serif TC","Source Han Serif TC","Songti TC",Georgia,serif;--f-sans:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 /* languages with long words: let cover facts wrap */
 html:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .facts b{white-space:normal;font-size:18px;line-height:1.25}
 

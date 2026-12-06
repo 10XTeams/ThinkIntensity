@@ -75,6 +75,17 @@ STOP = {'en': 'the and is are to of it this that with for please what how can yo
 STOP = {k: set(v.split()) for k, v in STOP.items()}
 
 
+def han_script(c):
+    """'T' for a Traditional-only character (in Big5, not GB2312), 'S' for Simplified-only, '' otherwise."""
+    def enc(cs):
+        try:
+            c.encode(cs); return True
+        except UnicodeEncodeError:
+            return False
+    b, g = enc('big5'), enc('gb2312')
+    return 'T' if b and not g else 'S' if g and not b else ''
+
+
 def turn_lang(text):
     t = re.sub(r'```.*?```|`[^`\n]*`|https?://\S+|[~.]?/[\w./-]+|\[IDE [^\]]*\]', ' ', text, flags=re.S)
     han = len(re.findall(r'[\u4e00-\u9fff]', t))
@@ -86,7 +97,9 @@ def turn_lang(text):
     if hangul >= 3 and hangul >= han:
         return 'ko'
     if han >= 2 and han * 2 >= len(words):      # Chinese with English technical terms is still Chinese
-        return 'zh'
+        sc = [han_script(c) for c in re.findall(r'[\u4e00-\u9fff]', t)]
+        tr, si = sc.count('T'), sc.count('S')
+        return 'zh-Hant' if tr > si else 'zh' if si > tr else 'zh*'   # zh* = can't tell which script
     if len(words) >= 3:
         hits = {k: sum(w in v for w in words) for k, v in STOP.items()}
         best = max(hits, key=hits.get)
@@ -241,6 +254,9 @@ def main_lang(projects):
         for s in p['sessions'].values():
             for k, v in s.get('langs', {}).items():
                 n[k] = n.get(k, 0) + v
+    if 'zh*' in n:                               # undecided Chinese turns join the more common script
+        k = 'zh-Hant' if n.get('zh-Hant', 0) > n.get('zh', 0) else 'zh'
+        n[k] = n.get(k, 0) + n.pop('zh*')
     tot = sum(n.values())
     if not tot:
         return {'primary': 'en', 'shares': {}}

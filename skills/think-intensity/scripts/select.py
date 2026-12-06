@@ -48,6 +48,9 @@ def main_lang(projects):
         for s in p.get('sessions', {}).values():
             for k, v in s.get('langs', {}).items():
                 n[k] = n.get(k, 0) + v
+    if 'zh*' in n:                               # undecided Chinese turns join the more common script
+        k = 'zh-Hant' if n.get('zh-Hant', 0) > n.get('zh', 0) else 'zh'
+        n[k] = n.get(k, 0) + n.pop('zh*')
     tot = sum(n.values())
     if not tot:
         return {'primary': 'en', 'shares': {}}

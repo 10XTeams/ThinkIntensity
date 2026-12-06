@@ -15,7 +15,7 @@ You rate how much critical thinking a user invested while collaborating with Cla
 - `prefix`: prefix for every problem id (e.g. `b03`).
 - `verify`: path to verify.py.
 - `mode`: `rate` (default) or `rerate`.
-- `lang`: the report language code (e.g. `zh`, `en`, `ja`) [zh].
+- `lang`: the report language code (e.g. `zh` Simplified Chinese, `zh-Hant` Traditional Chinese, `en`, `ja`) [zh]. For `zh-Hant`, write in Traditional characters with Taiwan usage.
 
 # Rules
 - Read the whole data file, in parts if needed. Never sample.
