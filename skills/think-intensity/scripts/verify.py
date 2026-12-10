@@ -11,7 +11,6 @@ import sys
 LEVELS = {'低', '中', '高'}
 VALS = {'U', 'F', 'N', 'NA'}
 STAGES = ['①', '②', '③', '④', '⑤']
-TASKS = {'决策型', '产出型', '探索型'}
 FEATS = ['不确定性', '主干决定数', '后果', '新颖度', '冲突']
 
 
@@ -54,8 +53,6 @@ def main():
                 exp = '中'
             if d.get('level') != exp:
                 errs.append(f'{pid}: level {d.get("level")} does not match feature total {tot} (expected {exp})')
-        if p.get('task_type') not in TASKS:
-            errs.append(f'{pid}: task_type must be 决策型/产出型/探索型')
         for flag in ('collab', 'overcontrol', 'confirm_use'):
             f = p.get(flag)
             if not isinstance(f, dict) or not isinstance(f.get('v'), bool):
@@ -72,10 +69,30 @@ def main():
                 errs.append(f'{pid}: stage {s} tid {v["tid"]} not in batch')
             if not quote_ok(v.get('quote'), v.get('tid')):
                 errs.append(f'{pid}: stage {s} quote not verbatim: {str(v.get("quote"))[:40]}')
-        if d.get('level') == '低' and st.get('③', {}).get('v') not in (None, 'NA'):
-            errs.append(f'{pid}: low-demand problem must have ③ = NA')
-        if d.get('level') == '高' and not p.get('per_trunk'):
-            errs.append(f'{pid}: high-demand problem needs per_trunk')
+        sv = {s: st.get(s, {}).get('v') for s in STAGES}
+        trunk = p.get('trunk_decisions') or []
+        if d.get('level') == '低':
+            for s in ('③', '⑤'):
+                if sv[s] not in (None, 'NA'):
+                    errs.append(f'{pid}: low-demand problem must have {s} = NA')
+        elif (sv['③'] == 'NA') != (sv['⑤'] == 'NA'):
+            # on 中/高 problems only a 问答/探索类 problem makes ③ and ⑤ NA, and it makes both NA
+            errs.append(f'{pid}: 中/高 problem has ③={sv["③"]} but ⑤={sv["⑤"]}; '
+                        f'both are NA only for a 问答/探索类 problem, otherwise ⑤ applies (no closure = N)')
+        for s in ('②', '④'):
+            if not trunk and sv[s] in ('F', 'N'):
+                errs.append(f'{pid}: {s}={sv[s]} but trunk_decisions is empty; '
+                            f'list the trunk decision, or use NA (U only for a stated hypothesis / Q&A follow-up)')
+            if trunk and sv[s] == 'NA':
+                errs.append(f'{pid}: trunk_decisions present, so {s} applies and cannot be NA')
+        if d.get('level') == '高':
+            pt = p.get('per_trunk') or []
+            if not pt:
+                errs.append(f'{pid}: high-demand problem needs per_trunk')
+            elif len(pt) != len(trunk):
+                errs.append(f'{pid}: per_trunk has {len(pt)} entries but trunk_decisions has {len(trunk)}')
+            elif any(x.get(s) not in ('U', 'F', 'N') for x in pt for s in ('②', '④')):
+                errs.append(f'{pid}: every per_trunk entry needs ② and ④ as U/F/N')
     if not a.rerate:
         tm = res.get('turn_map', {})
         missing = [t for t in turns if t not in tm]

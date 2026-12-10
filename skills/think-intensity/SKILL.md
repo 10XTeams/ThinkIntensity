@@ -68,11 +68,16 @@ python3 -I $SK/scripts/sample.py --batches $RUN/batches --results $RUN/results -
 ```
 Dispatch one more `think-intensity:ti-rater` with `mode: rerate`, `lang: $LANG`, `data: $RUN/sample.json`, `out: $RUN/rerate.result.json`, `prefix: rr`. It must not read `$RUN/results`.
 
-## Step 5 — Aggregate and render
+## Step 5 — Aggregate, retell the examples, render
 ```
 python3 -I $SK/scripts/aggregate.py --results $RUN/results --manifest $RUN/data/manifest.json [--rerate $RUN/rerate.result.json] --out $RUN/summary.json
-python3 -I $SK/scripts/render.py --summary $RUN/summary.json --out $RUN/report.html --lang $LANG [--pdf $RUN/report.pdf]
+python3 -I $SK/scripts/cases.py --summary $RUN/summary.json --batches $RUN/batches --results $RUN/results --out $RUN/cases.todo.json
 ```
+`cases.py` picks the report's examples (for 中/高探索性: 2 highlights and 2 gaps each) and bundles their transcript turns. Dispatch one `think-intensity:ti-rater` with `mode: cases`, `lang: $LANG`, `data: $RUN/cases.todo.json`, `out: $RUN/cases.json`, `verify: $SK/scripts/cases.py`; it retells each case (过程回顾, 判断, 建议) and checks itself with `cases.py --check`. Then:
+```
+python3 -I $SK/scripts/render.py --summary $RUN/summary.json --cases $RUN/cases.json --out $RUN/report.html --lang $LANG [--pdf $RUN/report.pdf]
+```
+The report runs: total score with a pie of the three task types and one radar per type; 01 the reliance spectrum; 02 the attitude table (each attitude against its CCTDI disposition and matching habit); 03 highlights and improvements with the retold cases and the action list; appendices (method, data incl. per-project tables, limits). Without `--cases` the examples fall back to the raters' one-line reasons.
 Language packs live in `$SK/assets/i18n/` (`zh.json` 简体, `zh-Hant.json` 繁體, `en.json`). For any other language, translate `$SK/assets/i18n/en.json` yourself into `$RUN/i18n.$LANG.json`: same keys, same `{placeholders}`, same list lengths, only the values translated; set `meta.code`, `meta.name`, `meta.html_lang` and the separators (`list_sep`, `semi`, `colon`, `comma`) for that language. Keep labels as short as the English ones (radar labels use `dim_short`). Then add `--i18n $RUN/i18n.$LANG.json`; render.py prints any key it had to fall back to English, so fix those and render again.
 To re-render an existing run in another language later, only `--lang` changes the labels; titles and reasons stay in the language the raters wrote (render.py says so). A full switch needs re-rating.
 Open the HTML for the user (`open` on macOS, `xdg-open` on Linux, `start` on Windows). The report has an 「导出 PDF」 button (top right) that prints with the same layout; `--pdf` produces the identical file headlessly.
@@ -86,6 +91,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly and in their language: total /50 and overall state; the state of each task group (低探索性 / 中探索性 / 高探索性·决策型 / 高探索性·产出型); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's Claude Code transcripts only (terminal, IDE extensions and the Desktop Code tab; not claude.ai chats).
+Tell the user, briefly and in their language: total /100 and how it splits across the groups (`groups[].points` of `budget`: 低 16.7, 中 33.3, 高 50, so a group with no problems adds 0); the state of each task group (低探索性 / 中探索性 / 高探索性); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's Claude Code transcripts only (terminal, IDE extensions and the Desktop Code tab; not claude.ai chats).
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.

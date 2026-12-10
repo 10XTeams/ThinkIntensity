@@ -82,9 +82,16 @@ def main():
     ap.add_argument('--pdf')
     ap.add_argument('--lang', help='report language code [summary lang, else zh]')
     ap.add_argument('--i18n', help='language pack to use instead of assets/i18n/<lang>.json')
+    ap.add_argument('--cases', help='cases.json written in cases mode: retold example problems for 亮点与提升点')
     a = ap.parse_args()
     data = json.loads(Path(a.summary).read_text())
     lang = a.lang or data.get('lang') or 'zh'
+    if not data.get('assessed_at'):  # when the summary was made, so re-rendering keeps the same time
+        from datetime import datetime
+        data['assessed_at'] = datetime.fromtimestamp(Path(a.summary).stat().st_mtime).strftime('%Y-%m-%d %H:%M')
+    if a.cases:
+        cj = json.loads(Path(a.cases).read_text())
+        data['cases'] = [{'id': k, **v} for k, v in (cj.get('cases') or {}).items()]
     pack = load_pack(lang, a.i18n)
     esc = lambda o: json.dumps(o, ensure_ascii=False).replace('<', '\\u003c')
     html = (TEMPLATE.read_text().replace('__HTML_LANG__', pack['meta']['html_lang'])

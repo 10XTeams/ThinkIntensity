@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Aggregate rater results into summary.json.
 
-Computes the five dimensions (weighted by demand: 低1 中2 高3), attitudes, the reliance
-spectrum per task group, per-project scores, evidence cases, and — when a re-rating
+Computes the five dimensions (weighted by demand: 低1 中2 高3), the total out of 100
+(fixed budgets per group 低 1 : 中 2 : 高 3), attitudes, the reliance spectrum per task group, per-project scores, evidence cases, and — when a re-rating
 file is given — inter-rater agreement. Several --results dirs can be merged (e.g. one
 per machine).
 
@@ -15,9 +15,11 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-RUBRIC_VERSION = '4.5'
+RUBRIC_VERSION = '4.6'
 MIN_N = 3  # a dimension needs at least this many problems to count toward the total
 W = {'低': 1, '中': 2, '高': 3}
+# the total is a weighted sum: each group owns a fixed share of 100 in proportion to W
+BUDGET = {'低探索性': 100 / 6, '中探索性': 200 / 6, '高探索性': 300 / 6}
 V = {'U': 1.0, 'F': 0.6, 'N': 0.0}
 ST = ['①', '②', '③', '④', '⑤']
 DIM = {'①': '意图清晰', '②': '独立判断', '③': '验证', '④': '理解', '⑤': '担当与标准'}
@@ -49,6 +51,12 @@ def dims(ps):
     return out
 
 
+def perf(d):
+    """How well a group did, 0–1: mean of its dimensions with at least MIN_N problems; None if none qualify."""
+    xs = [v['score'] for v in d.values() if v['score'] is not None and v['n'] >= MIN_N]
+    return sum(xs) / len(xs) / 10 if xs else None
+
+
 def mean_core(d):
     xs = [d[k]['score'] for k in ('独立判断', '验证', '理解', '担当与标准') if d[k]['score'] is not None]
     return round(sum(xs) / len(xs), 1) if xs else None
@@ -60,7 +68,7 @@ def group_of(p):
         return '低探索性'
     if lv == '中':
         return '中探索性'
-    return {'决策型': '高探索性·决策型', '产出型': '高探索性·产出型', '探索型': '高探索性·探索型'}.get(p.get('task_type'), '高探索性·未分类')
+    return '高探索性'
 
 
 def flag(p, k):
@@ -85,7 +93,7 @@ def state(group, ps, d):
 
 def case(p):
     return {'id': p['id'], 'project': p.get('project'), 'title': p.get('title'), 'level': p['demand']['level'],
-            'task_type': p.get('task_type'), 'note': p.get('note', ''),
+            'note': p.get('note', ''),
             'stages': {s: p['stages'][s].get('v') for s in ST},
             'evidence': [{'stage': s, 'why': p['stages'][s].get('why', ''), 'quote': p['stages'][s].get('quote', '')}
                          for s in ST if p['stages'][s].get('v') not in (None, 'NA')],
@@ -95,7 +103,7 @@ def case(p):
 def item(p):
     dm = p['demand']
     return {'id': p['id'], 'project': p.get('project'), 'title': p.get('title'), 'level': dm['level'],
-            'group': group_of(p), 'task_type': p.get('task_type'),
+            'group': group_of(p),
             'features': {k: dm.get(k) for k in FEATURES}, 'trunk': p.get('trunk_decisions', []),
             'stages': {s: {k: p['stages'].get(s, {}).get(k, '') for k in ('v', 'why', 'quote')} for s in ST},
             'per_trunk': p.get('per_trunk', []), 'collab': flag(p, 'collab'), 'confirm_use': flag(p, 'confirm_use'),
@@ -112,7 +120,6 @@ def agreement(orig, rer):
            'demand_exact': round(sum(a['demand']['level'] == b['demand']['level'] for a, b in pairs) / len(pairs), 2),
            'demand_within_one': round(sum(abs(lv.index(a['demand']['level']) - lv.index(b['demand']['level'])) <= 1
                                           for a, b in pairs) / len(pairs), 2),
-           'task_type_exact': round(sum(a.get('task_type') == b.get('task_type') for a, b in pairs) / len(pairs), 2),
            'stages': {}}
     for s in ST:
         both = [(stage_val(a, s), stage_val(b, s)) for a, b in pairs]
@@ -155,22 +162,24 @@ def main():
         raise SystemExit('no results found')
 
     D = dims(problems)
-    counted = [k for k, v in D.items() if v['score'] is not None and v['n'] >= MIN_N]
-    # total out of 50 = mean of the dimensions with enough evidence, times 5
-    total = round(sum(D[k]['score'] for k in counted) / len(counted) * 5, 1) if counted else 0.0
     groups = defaultdict(list)
     for p in problems:
         groups[group_of(p)].append(p)
-    order = ['低探索性', '中探索性', '高探索性·决策型', '高探索性·产出型', '高探索性·探索型', '高探索性·未分类']
+    order = ['低探索性', '中探索性', '高探索性']
     G = []
     for g in order:
         ps = groups.get(g, [])
         if not ps:
             continue
         d = dims(ps)
+        pf = perf(d)
         G.append({'group': g, 'n': len(ps), 'dims': d, 'mean': mean_core(d), 'state': state(g, ps, d),
+                  'budget': round(BUDGET[g], 1), 'perf': None if pf is None else round(pf, 3),
+                  'points': round(BUDGET[g] * (pf or 0), 1),
                   'collab': round(sum(flag(p, 'collab') for p in ps) / len(ps), 2),
                   'overcontrol': round(sum(flag(p, 'overcontrol') for p in ps) / len(ps), 2)})
+    # total out of 100 = sum of group points; a group with no problems (or too little evidence) adds 0
+    total = round(sum(g['points'] for g in G), 1)
     by_proj = defaultdict(list)
     for p in problems:
         by_proj[p.get('project', '?')].append(p)
@@ -197,8 +206,7 @@ def main():
         'lang': sorted(meta['lang'])[0] if len(meta['lang']) == 1 else None, 'text_langs': sorted(meta['lang']),
         'scope': [json.loads(Path(m).read_text()) | {'projects': None} for m in a.manifest],
         'problems': len(problems), 'demand': dict(Counter(p['demand']['level'] for p in problems)),
-        'task_type': dict(Counter(p.get('task_type') for p in problems)),
-        'dims': D, 'total': total, 'total_dims': counted, 'min_n': MIN_N, 'overall_state': '卸载' if total >= 40 else '依从' if total >= 25 else '投降',
+        'dims': D, 'total': total, 'total_max': 100, 'min_n': MIN_N,
         'groups': G, 'attitude': T, 'projects': P,
         'confirm_use_rate': round(sum(flag(p, 'confirm_use') for p in problems) / len(problems), 3),
         'cases': {'strong': [case(p) for p in strong], 'weak': [case(p) for p in weak]},
@@ -209,9 +217,9 @@ def main():
     if a.rerate:
         summary['agreement'] = agreement(problems, json.loads(Path(a.rerate).read_text())['problems'])
     Path(a.out).write_text(json.dumps(summary, ensure_ascii=False, indent=1))
-    print(f'{len(problems)} problems · total {total}/50 · state {summary["overall_state"]} · text lang {"/".join(sorted(meta["lang"]))}')
+    print(f'{len(problems)} problems · total {total}/100 · text lang {"/".join(sorted(meta["lang"]))}')
     for g in G:
-        print(f"  {g['group']}: n={g['n']} mean={g['mean']} collab={g['collab']} -> {g['state']}")
+        print(f"  {g['group']}: n={g['n']} points={g['points']}/{g['budget']} mean={g['mean']} collab={g['collab']} -> {g['state']}")
     if summary.get('agreement'):
         ag = summary['agreement']
         print(f"  agreement n={ag['n']} demand={ag['demand_exact']} " +
