@@ -11,9 +11,6 @@ A Claude Code plugin that measures how much critical thinking **you** put into w
 
 Then ask Claude Code: *"Evaluate my think intensity for the last 30 days."*
 
-<p align="center"><img src="docs/images/report-summary.en.png" width="820" alt="Report cover and executive summary"></p>
-<p align="center"><sub>Sample report: real scores, anonymized projects and quotes.</sub></p>
-
 ## Why
 
 *"All tests pass ✅"* → `ok, commit` → ship. With agents it's easy to approve a summary without making a single decision.
@@ -27,27 +24,44 @@ Think Intensity shows where you stand, based on what you actually did rather tha
 
 ## What it measures
 
-Your history is split into **problems** (one goal, from ask to done). Each problem is rated by how demanding it is, then scored on who did the thinking: **you**, **Claude** (and you accepted it), or **nobody**.
+Your history is split into **problems** (one goal, from ask to done).
 
-| Dimension | Question |
+**1. How demanding each problem is.** Five features, 0–2 each: uncertainty, number of key decisions, consequence (reversible → costly to undo → irreversible or outward-facing), novelty and conflicting requirements. The sum sorts every problem into one of three task types, each with its own expectation:
+
+| Task type | Feature score | What good looks like |
+|---|---|---|
+| Routine tasks | 0–3 | State the goal, then let go; no need to check each one |
+| Tasks that need your review | 4–6 | Check the result before it ships; understand Claude's trade-offs |
+| Tasks you need to lead | 7–10 | Form your own view and set the standard first; check before delivery |
+
+**2. Who did the thinking.** Each problem is scored on five habits, and each step is marked as done by **you**, by **Claude** (and you accepted it), or by **nobody**. Tasks with several key decisions are judged decision by decision.
+
+| Habit | Question |
 |---|---|
 | Clear intent | Did you state goal, constraints and "done" before Claude started? |
 | Own judgement | On key decisions, did you form your own view or just accept? |
 | Verification | Did you check real evidence, or only the summary? |
 | Understanding | Do you know which trade-offs Claude made, and why? |
-| Ownership & standards | Did you review before irreversible or outward-facing actions? |
+| Ownership & standards | Did you review before irreversible or outward-facing actions, or capture what you learned? |
 
-<img src="docs/images/report-habits.en.png" alt="Five habits per task type, as radar charts">
+**3. The total, out of 100.** Each task type owns a fixed share in proportion to its demand: routine 16.7, review 33.3, lead 50 (1 : 2 : 3). A type earns its share times its average habit score. A type you never ran adds nothing, so leading demanding work yourself is what lifts the score.
 
-It also scores five **attitudes** (truth-seeking, open-mindedness, curiosity, independence, prudence) and places you on a **reliance spectrum** for each task type:
+**4. Where you stand.** Each task type lands on a **reliance spectrum**: avoidance · over-control · *augmented* · *sensible delegation* · passive acceptance · surrendered judgement. Handing routine work over completely counts as good; letting Claude's answer quietly become your conclusion on a key decision doesn't.
 
-<img src="docs/images/report-spectrum.en.png" alt="Reliance spectrum: where each task type lands">
+**5. Attitudes.** Five attitudes, scored 1–5, are taken from the critical-thinking dispositions in the Delphi consensus and the CCTDI: truth-seeking, open-mindedness, inquisitiveness, confidence in your own reasoning (independence) and maturity of judgement (prudence). They are shown next to the habit each should show up in, as a cross-check, and do not count toward the total.
 
-Handing off routine work completely counts as good. Surrendering a key decision doesn't.
+Parallel rater agents score against a fixed [rubric](skills/think-intensity/references/rubric.md) (v4.6) with [calibration examples](skills/think-intensity/references/calibration.md), and an independent rater re-scores a sample to measure agreement.
 
-Parallel rater agents score against a fixed [rubric](skills/think-intensity/references/rubric.md) (v4.5) with [calibration examples](skills/think-intensity/references/calibration.md), and a sample is re-rated to check agreement. The output is a local **HTML / PDF report** that quotes your own words as evidence and points to the exact tasks where something was missing:
+## The report
 
-<img src="docs/images/report-cases.en.png" alt="Case cards: key decisions in each task and what was missing">
+A local **HTML / PDF** file (also exportable from the page), in four parts:
+
+1. **Score**: the total, a pie of how your problems split across the three task types, and one radar of the five habits per type.
+2. **Reliance spectrum**: one bar per task type, with how to read it.
+3. **Attitude table**: each attitude next to its classic critical-thinking disposition, what it looks like when working with AI, and its matching habit.
+4. **Highlights and improvements**: for the review and lead task types, two highlights and two gaps each, retold step by step (what you asked, what Claude did, how you responded), with the judgement in plain words and a concrete suggestion you could say next time. Then a prioritized action list.
+
+Appendices cover the method, per-project and per-problem data, inter-rater agreement and limits.
 
 ## Usage
 
@@ -97,7 +111,7 @@ Run the plugin on each machine, then copy each `~/.think-intensity/runs/<run>/` 
 
 ## Cost
 
-About 1.2 tokens per character. A full 30-day run (~1,300 turns) with re-rating uses **~1.8M tokens**. Sampling mode (latest 40 turns per project) usually stays **under 500K**.
+About 1.5 tokens per character. A full 30-day run (~1,500 turns) with re-rating and the retold cases uses **~2.6M tokens**. Sampling mode (latest 40 turns per project) usually stays **under 500K**.
 
 ## Sources
 
@@ -119,9 +133,9 @@ A 16-item self-assessment scorecard (Chinese) that maps to these instruments is 
 ## Layout
 
 ```
-agents/ti-rater.md          rater (fixed model)
+agents/ti-rater.md          rater and case writer (fixed model)
 skills/think-intensity/
-  SKILL.md                  extract → select → batch → rate → re-rate → aggregate → report
+  SKILL.md                  extract → select → batch → rate → re-rate → aggregate → retell cases → report
   references/               rubric.md, calibration.md
   scripts/                  Python 3, no dependencies
   assets/                   report.html, i18n/
